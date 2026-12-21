@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -40,7 +40,7 @@ const STATUSES = [
   'cancelled'
 ]
 
-export default function QuoteDetailPage() {
+function QuoteDetailPageContent() {
   const params = useParams()
   const id = params?.id as string
 
@@ -420,5 +420,13 @@ export default function QuoteDetailPage() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
     </div>
+  )
+}
+
+export default function QuoteDetailPage() {
+  return (
+    <Suspense fallback={<div className="p-8">Loading...</div>}>
+      <QuoteDetailPageContent />
+    </Suspense>
   )
 }
