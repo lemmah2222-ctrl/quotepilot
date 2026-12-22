@@ -12,6 +12,7 @@ type Job = {
   total: number
   created_at: string
   customers: { name: string } | { name: string }[] | null
+  photos?: { name: string; url: string }[]
 }
 
 export default function JobsPage() {
@@ -44,7 +45,26 @@ export default function JobsPage() {
         .in('status', ['accepted', 'scheduled', 'completed', 'invoiced'])
         .order('created_at', { ascending: false })
 
-      if (data) setJobs(data as Job[])
+      if (data) {
+        const jobsWithPhotos = await Promise.all(
+          (data as Job[]).map(async (job) => {
+            const { data: files } = await supabase.storage
+              .from('job-photos')
+              .list(job.id)
+
+            const photos = files
+              ?.filter(f => f.name !== '.emptyFolderPlaceholder')
+              .slice(0, 3)
+              .map(file => ({
+                name: file.name,
+                url: supabase.storage.from('job-photos').getPublicUrl(`${job.id}/${file.name}`).data.publicUrl
+              })) || []
+
+            return { ...job, photos }
+          })
+        )
+        setJobs(jobsWithPhotos)
+      }
       setLoading(false)
     }
     loadJobs()
@@ -60,20 +80,20 @@ export default function JobsPage() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Jobs</h1>
+      <h1 className="text-3xl font-bold mb-2">Jobs</h1>
       <p className="text-gray-600 mb-6">Accepted and active jobs</p>
 
       {jobs.length === 0 ? (
         <p className="text-gray-500">No jobs yet. Accept a quote to turn it into a job.</p>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-6">
           {jobs.map((job) => (
             <Link
               key={job.id}
               href={`/quotes/${job.id}`}
               className="block border rounded-lg p-5 hover:bg-gray-50 transition-colors"
             >
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start mb-4">
                 <div>
                   <div className="font-semibold text-lg">{job.quote_number}</div>
                   <div className="text-gray-700">{job.title || 'Untitled Job'}</div>
@@ -88,6 +108,19 @@ export default function JobsPage() {
                   <div className="font-medium mt-2">${Number(job.total).toFixed(2)}</div>
                 </div>
               </div>
+
+              {job.photos && job.photos.length > 0 && (
+                <div className="flex gap-2 mt-3">
+                  {job.photos.map((photo) => (
+                    <img
+                      key={photo.name}
+                      src={photo.url}
+                      alt=""
+                      className="w-20 h-20 object-cover rounded"
+                    />
+                  ))}
+                </div>
+              )}
             </Link>
           ))}
         </div>
