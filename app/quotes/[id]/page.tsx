@@ -457,11 +457,10 @@ function QuoteDetailPageContent() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Section with Dynamic Categories */}
+      {/* Photo Section with Dynamic Categories and Badges */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
 
-        {/* Add new category */}
         <div className="mb-6 flex gap-2 max-w-md">
           <input
             type="text"
@@ -490,6 +489,11 @@ function QuoteDetailPageContent() {
               <div key={photo.name} className="border rounded-lg overflow-hidden">
                 <div className="relative group">
                   <img src={photo.url} alt={photo.caption || photo.name} className="w-full h-64 object-cover" />
+                  {photo.category && (
+                    <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                      {photo.category}
+                    </div>
+                  )}
                   <button
                     onClick={() => deletePhoto(photo)}
                     className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
