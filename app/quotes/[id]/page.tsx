@@ -37,6 +37,11 @@ type Photo = {
   category?: string | null
 }
 
+type Category = {
+  id: string
+  name: string
+}
+
 const STATUSES = [
   'draft',
   'awaiting_response',
@@ -62,6 +67,8 @@ function QuoteDetailPageContent() {
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [newCategory, setNewCategory] = useState('')
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -71,30 +78,53 @@ function QuoteDetailPageContent() {
 
   useEffect(() => {
     if (!id) return
-
-    async function loadQuote() {
-      const { data, error } = await supabase
-        .from('quotes')
-        .select(`
-          *,
-          customers ( name, email, phone ),
-          quote_line_items ( * )
-        `)
-        .eq('id', id)
-        .single()
-
-      if (!error && data) {
-        setQuote(data as Quote)
-        setTitle(data.title || '')
-        setStatus(data.status)
-        setLineItems(data.quote_line_items || [])
-      }
-      setLoading(false)
-    }
-
     loadQuote()
     loadPhotos()
-  }, [id])
+    loadCategories()
+  }, [id, userId])
+
+  async function loadQuote() {
+    const { data, error } = await supabase
+      .from('quotes')
+      .select(`
+        *,
+        customers ( name, email, phone ),
+        quote_line_items ( * )
+      `)
+      .eq('id', id)
+      .single()
+
+    if (!error && data) {
+      setQuote(data as Quote)
+      setTitle(data.title || '')
+      setStatus(data.status)
+      setLineItems(data.quote_line_items || [])
+    }
+    setLoading(false)
+  }
+
+  async function loadCategories() {
+    const { data } = await supabase
+      .from('photo_categories')
+      .select('*')
+      .order('name')
+
+    if (data) setCategories(data)
+  }
+
+  async function addCategory() {
+    if (!newCategory.trim() || !userId) return
+    const { data, error } = await supabase
+      .from('photo_categories')
+      .insert({ name: newCategory.trim(), user_id: userId })
+      .select()
+      .single()
+
+    if (!error && data) {
+      setCategories([...categories, data])
+      setNewCategory('')
+    }
+  }
 
   async function loadPhotos() {
     if (!id) return
@@ -156,59 +186,20 @@ function QuoteDetailPageContent() {
 
   async function updateCaption(photo: Photo, newCaption: string) {
     if (photo.id) {
-      await supabase
-        .from('photos')
-        .update({ caption: newCaption })
-        .eq('id', photo.id)
-    } else if (userId) {
-      const { data } = await supabase
-        .from('photos')
-        .insert({
-          quote_id: id,
-          file_name: photo.name,
-          caption: newCaption,
-          user_id: userId
-        })
-        .select()
-        .single()
-      
-      if (data) {
-        setPhotos(photos.map(p => p.name === photo.name ? { ...p, id: data.id, caption: newCaption } : p))
-        return
-      }
+      await supabase.from('photos').update({ caption: newCaption }).eq('id', photo.id)
     }
     setPhotos(photos.map(p => p.name === photo.name ? { ...p, caption: newCaption } : p))
   }
 
   async function updatePhotoMeta(photo: Photo, updates: { category?: string }) {
     if (photo.id) {
-      await supabase
-        .from('photos')
-        .update(updates)
-        .eq('id', photo.id)
-    } else if (userId && updates.category) {
-      const { data } = await supabase
-        .from('photos')
-        .insert({
-          quote_id: id,
-          file_name: photo.name,
-          category: updates.category,
-          user_id: userId
-        })
-        .select()
-        .single()
-      
-      if (data) {
-        setPhotos(photos.map(p => p.name === photo.name ? { ...p, id: data.id, ...updates } : p))
-        return
-      }
+      await supabase.from('photos').update(updates).eq('id', photo.id)
     }
     setPhotos(photos.map(p => p.name === photo.name ? { ...p, ...updates } : p))
   }
 
   async function deletePhoto(photo: Photo) {
     if (!confirm('Delete this photo?')) return
-    
     await supabase.storage.from('job-photos').remove([`${id}/${photo.name}`])
     if (photo.id) {
       await supabase.from('photos').delete().eq('id', photo.id)
@@ -271,15 +262,7 @@ function QuoteDetailPageContent() {
       }))
 
     if (itemsToInsert.length > 0) {
-      const { error: itemsError } = await supabase
-        .from('quote_line_items')
-        .insert(itemsToInsert)
-
-      if (itemsError) {
-        setMessage('Quote updated but error saving line items: ' + itemsError.message)
-        setSaving(false)
-        return
-      }
+      await supabase.from('quote_line_items').insert(itemsToInsert)
     }
 
     setMessage('Quote updated successfully!')
@@ -289,19 +272,11 @@ function QuoteDetailPageContent() {
   async function convertToInvoice() {
     if (!id) return
     setSaving(true)
-    setMessage('')
-
-    const { error } = await supabase
-      .from('quotes')
-      .update({ status: 'invoiced' })
-      .eq('id', id)
-
+    const { error } = await supabase.from('quotes').update({ status: 'invoiced' }).eq('id', id)
     if (!error) {
       setStatus('invoiced')
       setMessage('Converted to Invoice')
       downloadInvoicePDF()
-    } else {
-      setMessage('Error converting to invoice')
     }
     setSaving(false)
   }
@@ -346,7 +321,6 @@ function QuoteDetailPageContent() {
     })
     const finalY = (doc as any).lastAutoTable.finalY + 12
     doc.setFontSize(11)
-    doc.setFont('helvetica', 'normal')
     doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 140, finalY)
     doc.text(`Tax: $${taxAmount.toFixed(2)}`, 140, finalY + 7)
     doc.setFontSize(13)
@@ -398,7 +372,6 @@ function QuoteDetailPageContent() {
     })
     const finalY = (doc as any).lastAutoTable.finalY + 12
     doc.setFontSize(11)
-    doc.setFont('helvetica', 'normal')
     doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 140, finalY)
     doc.text(`Tax: $${taxAmount.toFixed(2)}`, 140, finalY + 7)
     doc.setFontSize(13)
@@ -416,9 +389,7 @@ function QuoteDetailPageContent() {
   return (
     <div className="p-8 max-w-4xl mx-auto">
       <div className="mb-6 flex justify-between items-center">
-        <Link href="/quotes-list" className="text-blue-600 hover:underline">
-          ← Back to Quotes
-        </Link>
+        <Link href="/quotes-list" className="text-blue-600 hover:underline">← Back to Quotes</Link>
         <div className="flex gap-3">
           <button onClick={downloadPDF} className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900">
             Download Quote PDF
@@ -486,9 +457,26 @@ function QuoteDetailPageContent() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Upload Section with Captions and Categories */}
+      {/* Photo Section with Dynamic Categories */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
+
+        {/* Add new category */}
+        <div className="mb-6 flex gap-2 max-w-md">
+          <input
+            type="text"
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+            placeholder="Add new category..."
+            className="flex-1 border p-2 rounded text-sm"
+          />
+          <button
+            onClick={addCategory}
+            className="bg-gray-800 text-white px-4 py-2 rounded text-sm hover:bg-gray-900"
+          >
+            Add
+          </button>
+        </div>
         
         <div className="mb-6">
           <label className="block mb-2 font-medium">Upload Photo</label>
@@ -516,11 +504,9 @@ function QuoteDetailPageContent() {
                     className="w-full border p-2 rounded text-sm"
                   >
                     <option value="">No category</option>
-                    <option value="before">Before</option>
-                    <option value="after">After</option>
-                    <option value="damage">Damage</option>
-                    <option value="progress">Progress</option>
-                    <option value="other">Other</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>{cat.name}</option>
+                    ))}
                   </select>
                   <input
                     type="text"
