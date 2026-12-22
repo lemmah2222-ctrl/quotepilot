@@ -34,6 +34,7 @@ type Photo = {
   name: string
   url: string
   caption?: string | null
+  category?: string | null
 }
 
 const STATUSES = [
@@ -116,7 +117,8 @@ function QuoteDetailPageContent() {
             id: record?.id,
             name: file.name,
             url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${file.name}`).data.publicUrl,
-            caption: record?.caption || ''
+            caption: record?.caption || '',
+            category: record?.category || ''
           }
         })
       setPhotos(photoList)
@@ -143,7 +145,8 @@ function QuoteDetailPageContent() {
         quote_id: id,
         file_name: fileName,
         user_id: userId,
-        caption: ''
+        caption: '',
+        category: ''
       })
       loadPhotos()
     }
@@ -175,6 +178,32 @@ function QuoteDetailPageContent() {
       }
     }
     setPhotos(photos.map(p => p.name === photo.name ? { ...p, caption: newCaption } : p))
+  }
+
+  async function updatePhotoMeta(photo: Photo, updates: { category?: string }) {
+    if (photo.id) {
+      await supabase
+        .from('photos')
+        .update(updates)
+        .eq('id', photo.id)
+    } else if (userId && updates.category) {
+      const { data } = await supabase
+        .from('photos')
+        .insert({
+          quote_id: id,
+          file_name: photo.name,
+          category: updates.category,
+          user_id: userId
+        })
+        .select()
+        .single()
+      
+      if (data) {
+        setPhotos(photos.map(p => p.name === photo.name ? { ...p, id: data.id, ...updates } : p))
+        return
+      }
+    }
+    setPhotos(photos.map(p => p.name === photo.name ? { ...p, ...updates } : p))
   }
 
   async function deletePhoto(photo: Photo) {
@@ -457,7 +486,7 @@ function QuoteDetailPageContent() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Upload Section with Captions */}
+      {/* Photo Upload Section with Captions and Categories */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
         
@@ -480,7 +509,19 @@ function QuoteDetailPageContent() {
                     Delete
                   </button>
                 </div>
-                <div className="p-3">
+                <div className="p-3 space-y-2">
+                  <select
+                    value={photo.category || ''}
+                    onChange={(e) => updatePhotoMeta(photo, { category: e.target.value })}
+                    className="w-full border p-2 rounded text-sm"
+                  >
+                    <option value="">No category</option>
+                    <option value="before">Before</option>
+                    <option value="after">After</option>
+                    <option value="damage">Damage</option>
+                    <option value="progress">Progress</option>
+                    <option value="other">Other</option>
+                  </select>
                   <input
                     type="text"
                     defaultValue={photo.caption || ''}
