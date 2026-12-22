@@ -20,6 +20,7 @@ export default function CustomersPage() {
   const [billingAddress, setBillingAddress] = useState('')
   const [saving, setSaving] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -27,21 +28,37 @@ export default function CustomersPage() {
     })
   }, [])
 
-  useEffect(() => {
+  async function loadCustomers() {
     if (!userId) return
+    const { data } = await supabase
+      .from('customers')
+      .select('*')
+      .eq('user_id', userId)
+      .order('name')
 
-    async function load() {
-      const { data } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', userId)
-        .order('name')
+    if (data) setCustomers(data)
+    setLoading(false)
+  }
 
-      if (data) setCustomers(data)
-      setLoading(false)
-    }
-    load()
+  useEffect(() => {
+    loadCustomers()
   }, [userId])
+
+  function startEdit(customer: Customer) {
+    setEditingId(customer.id)
+    setName(customer.name)
+    setEmail(customer.email || '')
+    setPhone(customer.phone || '')
+    setBillingAddress(customer.billing_address || '')
+  }
+
+  function cancelEdit() {
+    setEditingId(null)
+    setName('')
+    setEmail('')
+    setPhone('')
+    setBillingAddress('')
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -51,29 +68,40 @@ export default function CustomersPage() {
     }
     setSaving(true)
 
-    const { data, error } = await supabase.from('customers').insert({
-      name,
-      email: email || null,
-      phone: phone || null,
-      billing_address: billingAddress || null,
-      user_id: userId,
-    }).select()
-
-    if (error) {
-      alert('Error: ' + error.message)
-      console.error(error)
-    } else {
-      setName('')
-      setEmail('')
-      setPhone('')
-      setBillingAddress('')
-      // Reload list
-      const { data: list } = await supabase
+    if (editingId) {
+      // Update existing
+      const { error } = await supabase
         .from('customers')
-        .select('*')
-        .eq('user_id', userId)
-        .order('name')
-      if (list) setCustomers(list)
+        .update({
+          name,
+          email: email || null,
+          phone: phone || null,
+          billing_address: billingAddress || null,
+        })
+        .eq('id', editingId)
+
+      if (error) {
+        alert('Error: ' + error.message)
+      } else {
+        cancelEdit()
+        loadCustomers()
+      }
+    } else {
+      // Create new
+      const { error } = await supabase.from('customers').insert({
+        name,
+        email: email || null,
+        phone: phone || null,
+        billing_address: billingAddress || null,
+        user_id: userId,
+      })
+
+      if (error) {
+        alert('Error: ' + error.message)
+      } else {
+        cancelEdit()
+        loadCustomers()
+      }
     }
     setSaving(false)
   }
@@ -83,7 +111,9 @@ export default function CustomersPage() {
       <h1 className="text-3xl font-bold mb-6">Customers</h1>
 
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg border mb-8 space-y-4">
-        <h2 className="text-xl font-semibold">Add Customer</h2>
+        <h2 className="text-xl font-semibold">
+          {editingId ? 'Edit Customer' : 'Add Customer'}
+        </h2>
         <input
           type="text"
           placeholder="Name"
@@ -113,13 +143,24 @@ export default function CustomersPage() {
           className="w-full border p-2 rounded"
           rows={2}
         />
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Add Customer'}
-        </button>
+        <div className="flex gap-3">
+          <button
+            type="submit"
+            disabled={saving}
+            className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : editingId ? 'Update Customer' : 'Add Customer'}
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="border px-6 py-2 rounded hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </form>
 
       {loading ? (
@@ -133,6 +174,7 @@ export default function CustomersPage() {
                 <th className="text-left p-3">Email</th>
                 <th className="text-left p-3">Phone</th>
                 <th className="text-left p-3">Address</th>
+                <th className="text-left p-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -142,6 +184,14 @@ export default function CustomersPage() {
                   <td className="p-3">{c.email || '—'}</td>
                   <td className="p-3">{c.phone || '—'}</td>
                   <td className="p-3">{c.billing_address || '—'}</td>
+                  <td className="p-3">
+                    <button
+                      onClick={() => startEdit(c)}
+                      className="text-blue-600 hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

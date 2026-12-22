@@ -77,6 +77,9 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
               >
                 + New Quote
               </Link>
+              <span className="text-gray-500 text-xs">
+                {user.email}
+              </span>
               <button
                 onClick={handleLogout}
                 className="text-gray-600 hover:text-gray-900 transition-colors"
