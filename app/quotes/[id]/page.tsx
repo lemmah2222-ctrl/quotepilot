@@ -30,8 +30,10 @@ type Quote = {
 }
 
 type Photo = {
+  id?: string
   name: string
   url: string
+  caption?: string | null
 }
 
 const STATUSES = [
@@ -58,6 +60,13 @@ function QuoteDetailPageContent() {
   const [message, setMessage] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState(false)
+  const [userId, setUserId] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUserId(data.user?.id ?? null)
+    })
+  }, [])
 
   useEffect(() => {
     if (!id) return
@@ -88,23 +97,34 @@ function QuoteDetailPageContent() {
 
   async function loadPhotos() {
     if (!id) return
-    const { data } = await supabase.storage
+
+    const { data: files } = await supabase.storage
       .from('job-photos')
       .list(id)
 
-    if (data) {
-      const photoList = data
+    const { data: photoRecords } = await supabase
+      .from('photos')
+      .select('*')
+      .eq('quote_id', id)
+
+    if (files) {
+      const photoList = files
         .filter(file => file.name !== '.emptyFolderPlaceholder')
-        .map(file => ({
-          name: file.name,
-          url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${file.name}`).data.publicUrl
-        }))
+        .map(file => {
+          const record = photoRecords?.find(p => p.file_name === file.name)
+          return {
+            id: record?.id,
+            name: file.name,
+            url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${file.name}`).data.publicUrl,
+            caption: record?.caption || ''
+          }
+        })
       setPhotos(photoList)
     }
   }
 
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    if (!e.target.files || !id) return
+    if (!e.target.files || !id || !userId) return
     setUploading(true)
 
     const file = e.target.files[0]
@@ -112,30 +132,59 @@ function QuoteDetailPageContent() {
     const fileName = `${Date.now()}.${fileExt}`
     const filePath = `${id}/${fileName}`
 
-    const { error } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from('job-photos')
       .upload(filePath, file)
 
-    if (error) {
-      alert('Upload failed: ' + error.message)
+    if (uploadError) {
+      alert('Upload failed: ' + uploadError.message)
     } else {
+      await supabase.from('photos').insert({
+        quote_id: id,
+        file_name: fileName,
+        user_id: userId,
+        caption: ''
+      })
       loadPhotos()
     }
     setUploading(false)
     e.target.value = ''
   }
 
-  async function deletePhoto(fileName: string) {
-    if (!confirm('Delete this photo?')) return
-    const { error } = await supabase.storage
-      .from('job-photos')
-      .remove([`${id}/${fileName}`])
-
-    if (!error) {
-      loadPhotos()
-    } else {
-      alert('Could not delete photo')
+  async function updateCaption(photo: Photo, newCaption: string) {
+    if (photo.id) {
+      await supabase
+        .from('photos')
+        .update({ caption: newCaption })
+        .eq('id', photo.id)
+    } else if (userId) {
+      const { data } = await supabase
+        .from('photos')
+        .insert({
+          quote_id: id,
+          file_name: photo.name,
+          caption: newCaption,
+          user_id: userId
+        })
+        .select()
+        .single()
+      
+      if (data) {
+        setPhotos(photos.map(p => p.name === photo.name ? { ...p, id: data.id, caption: newCaption } : p))
+        return
+      }
     }
+    setPhotos(photos.map(p => p.name === photo.name ? { ...p, caption: newCaption } : p))
+  }
+
+  async function deletePhoto(photo: Photo) {
+    if (!confirm('Delete this photo?')) return
+    
+    await supabase.storage.from('job-photos').remove([`${id}/${photo.name}`])
+    if (photo.id) {
+      await supabase.from('photos').delete().eq('id', photo.id)
+    }
+    loadPhotos()
   }
 
   function updateLineItem(index: number, field: keyof LineItem, value: string | number) {
@@ -230,27 +279,20 @@ function QuoteDetailPageContent() {
 
   function downloadPDF() {
     if (!quote) return
-
     const doc = new jsPDF()
-
-    try {
-      doc.addImage('/logo.png', 'PNG', 14, 10, 50, 15)
-    } catch (e) {}
-
+    try { doc.addImage('/logo.png', 'PNG', 14, 10, 50, 15) } catch (e) {}
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('CertiRoofs Inc.', 70, 18)
     doc.setFontSize(9)
     doc.setFont('helvetica', 'normal')
     doc.text('Professional Roofing Services', 70, 24)
-
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     doc.text('QUOTE', 150, 20)
     doc.setFontSize(11)
     doc.setFont('helvetica', 'normal')
     doc.text(quote.quote_number, 150, 27)
-
     doc.setFontSize(11)
     doc.text(`Customer: ${quote.customers?.name || ''}`, 14, 50)
     if (quote.customers?.email) doc.text(`Email: ${quote.customers.email}`, 14, 56)
@@ -260,14 +302,12 @@ function QuoteDetailPageContent() {
       doc.setFont('helvetica', 'bold')
       doc.text(title, 14, 72)
     }
-
     const tableData = lineItems.map(item => [
       item.description,
       item.quantity.toString(),
       `$${Number(item.unit_price).toFixed(2)}`,
       `$${(Number(item.quantity) * Number(item.unit_price)).toFixed(2)}`
     ])
-
     autoTable(doc, {
       startY: 80,
       head: [['Description', 'Qty', 'Unit Price', 'Total']],
@@ -275,7 +315,6 @@ function QuoteDetailPageContent() {
       theme: 'striped',
       headStyles: { fillColor: [185, 28, 28] },
     })
-
     const finalY = (doc as any).lastAutoTable.finalY + 12
     doc.setFontSize(11)
     doc.setFont('helvetica', 'normal')
@@ -284,37 +323,28 @@ function QuoteDetailPageContent() {
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text(`Total: $${total.toFixed(2)}`, 140, finalY + 16)
-
     doc.setFontSize(9)
     doc.setFont('helvetica', 'italic')
     doc.text('Thank you for choosing CertiRoofs Inc.', 14, 280)
-
     doc.save(`${quote.quote_number}-CertiRoofs.pdf`)
   }
 
   function downloadInvoicePDF() {
     if (!quote) return
-
     const doc = new jsPDF()
-
-    try {
-      doc.addImage('/logo.png', 'PNG', 14, 10, 50, 15)
-    } catch (e) {}
-
+    try { doc.addImage('/logo.png', 'PNG', 14, 10, 50, 15) } catch (e) {}
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('CertiRoofs Inc.', 70, 18)
     doc.setFontSize(9)
     doc.setFont('helvetica', 'normal')
     doc.text('Professional Roofing Services', 70, 24)
-
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     doc.text('INVOICE', 145, 20)
     doc.setFontSize(11)
     doc.setFont('helvetica', 'normal')
     doc.text(quote.quote_number.replace('Q-', 'INV-'), 145, 27)
-
     doc.setFontSize(11)
     doc.text(`Customer: ${quote.customers?.name || ''}`, 14, 50)
     if (quote.customers?.email) doc.text(`Email: ${quote.customers.email}`, 14, 56)
@@ -324,14 +354,12 @@ function QuoteDetailPageContent() {
       doc.setFont('helvetica', 'bold')
       doc.text(title, 14, 72)
     }
-
     const tableData = lineItems.map(item => [
       item.description,
       item.quantity.toString(),
       `$${Number(item.unit_price).toFixed(2)}`,
       `$${(Number(item.quantity) * Number(item.unit_price)).toFixed(2)}`
     ])
-
     autoTable(doc, {
       startY: 80,
       head: [['Description', 'Qty', 'Unit Price', 'Total']],
@@ -339,7 +367,6 @@ function QuoteDetailPageContent() {
       theme: 'striped',
       headStyles: { fillColor: [185, 28, 28] },
     })
-
     const finalY = (doc as any).lastAutoTable.finalY + 12
     doc.setFontSize(11)
     doc.setFont('helvetica', 'normal')
@@ -348,11 +375,9 @@ function QuoteDetailPageContent() {
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text(`Amount Due: $${total.toFixed(2)}`, 140, finalY + 16)
-
     doc.setFontSize(9)
     doc.setFont('helvetica', 'italic')
     doc.text('Payment due within 30 days. Thank you for your business!', 14, 280)
-
     doc.save(`${quote.quote_number.replace('Q-', 'INV-')}-Invoice.pdf`)
   }
 
@@ -366,10 +391,7 @@ function QuoteDetailPageContent() {
           ← Back to Quotes
         </Link>
         <div className="flex gap-3">
-          <button
-            onClick={downloadPDF}
-            className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900"
-          >
+          <button onClick={downloadPDF} className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900">
             Download Quote PDF
           </button>
           <button
@@ -400,20 +422,11 @@ function QuoteDetailPageContent() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div>
           <label className="block text-sm font-medium mb-1">Title</label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full border p-2 rounded"
-          />
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border p-2 rounded" />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Status</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="w-full border p-2 rounded"
-          >
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full border p-2 rounded">
             {STATUSES.map((s) => (
               <option key={s} value={s}>{s.replace('_', ' ')}</option>
             ))}
@@ -425,46 +438,14 @@ function QuoteDetailPageContent() {
       <div className="space-y-3 mb-4">
         {lineItems.map((item, index) => (
           <div key={index} className="grid grid-cols-12 gap-2 items-center">
-            <input
-              type="text"
-              value={item.description}
-              onChange={(e) => updateLineItem(index, 'description', e.target.value)}
-              className="col-span-6 border p-2 rounded"
-              placeholder="Description"
-            />
-            <input
-              type="number"
-              value={item.quantity}
-              onChange={(e) => updateLineItem(index, 'quantity', e.target.value)}
-              className="col-span-2 border p-2 rounded"
-              min="0"
-              step="0.01"
-            />
-            <input
-              type="number"
-              value={item.unit_price}
-              onChange={(e) => updateLineItem(index, 'unit_price', e.target.value)}
-              className="col-span-3 border p-2 rounded"
-              min="0"
-              step="0.01"
-            />
-            <button
-              type="button"
-              onClick={() => removeLineItem(index)}
-              className="col-span-1 text-red-500 text-xl"
-            >
-              ×
-            </button>
+            <input type="text" value={item.description} onChange={(e) => updateLineItem(index, 'description', e.target.value)} className="col-span-6 border p-2 rounded" placeholder="Description" />
+            <input type="number" value={item.quantity} onChange={(e) => updateLineItem(index, 'quantity', e.target.value)} className="col-span-2 border p-2 rounded" min="0" step="0.01" />
+            <input type="number" value={item.unit_price} onChange={(e) => updateLineItem(index, 'unit_price', e.target.value)} className="col-span-3 border p-2 rounded" min="0" step="0.01" />
+            <button type="button" onClick={() => removeLineItem(index)} className="col-span-1 text-red-500 text-xl">×</button>
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={addLineItem}
-        className="text-blue-600 hover:text-blue-800 mb-6 block"
-      >
-        + Add Line Item
-      </button>
+      <button type="button" onClick={addLineItem} className="text-blue-600 hover:text-blue-800 mb-6 block">+ Add Line Item</button>
 
       <div className="bg-gray-50 p-4 rounded border text-right space-y-1 mb-6">
         <div>Subtotal: ${subtotal.toFixed(2)}</div>
@@ -472,45 +453,42 @@ function QuoteDetailPageContent() {
         <div className="text-xl font-bold">Total: ${total.toFixed(2)}</div>
       </div>
 
-      <button
-        onClick={saveChanges}
-        disabled={saving}
-        className="bg-green-600 text-white px-8 py-3 rounded hover:bg-green-700 disabled:opacity-50 mb-10"
-      >
+      <button onClick={saveChanges} disabled={saving} className="bg-green-600 text-white px-8 py-3 rounded hover:bg-green-700 disabled:opacity-50 mb-10">
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Upload Section */}
+      {/* Photo Upload Section with Captions */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
         
         <div className="mb-6">
           <label className="block mb-2 font-medium">Upload Photo</label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoUpload}
-            disabled={uploading}
-            className="block"
-          />
+          <input type="file" accept="image/*" onChange={handlePhotoUpload} disabled={uploading} className="block" />
           {uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}
         </div>
 
         {photos.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {photos.map((photo) => (
-              <div key={photo.name} className="border rounded overflow-hidden relative group">
-                <img
-                  src={photo.url}
-                  alt={photo.name}
-                  className="w-full h-48 object-cover"
-                />
-                <button
-                  onClick={() => deletePhoto(photo.name)}
-                  className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  Delete
-                </button>
+              <div key={photo.name} className="border rounded-lg overflow-hidden">
+                <div className="relative group">
+                  <img src={photo.url} alt={photo.caption || photo.name} className="w-full h-64 object-cover" />
+                  <button
+                    onClick={() => deletePhoto(photo)}
+                    className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    Delete
+                  </button>
+                </div>
+                <div className="p-3">
+                  <input
+                    type="text"
+                    value={photo.caption || ''}
+                    onChange={(e) => updateCaption(photo, e.target.value)}
+                    placeholder="Add a caption..."
+                    className="w-full border p-2 rounded text-sm"
+                  />
+                </div>
               </div>
             ))}
           </div>
