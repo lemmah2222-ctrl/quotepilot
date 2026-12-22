@@ -8,115 +8,146 @@ type Customer = {
   name: string
   email: string | null
   phone: string | null
-  created_at: string
+  billing_address: string | null
 }
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  async function fetchCustomers() {
-    const { data, error } = await supabase
-      .from('customers')
-      .select('*')
-      .order('created_at', { ascending: false })
-
-    if (!error && data) {
-      setCustomers(data)
-    }
-  }
+  const [billingAddress, setBillingAddress] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [userId, setUserId] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchCustomers()
+    supabase.auth.getUser().then(({ data }) => {
+      setUserId(data.user?.id ?? null)
+    })
   }, [])
+
+  useEffect(() => {
+    if (!userId) return
+
+    async function load() {
+      const { data } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', userId)
+        .order('name')
+
+      if (data) setCustomers(data)
+      setLoading(false)
+    }
+    load()
+  }, [userId])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim()) return
+    if (!userId) {
+      alert('Not logged in')
+      return
+    }
+    setSaving(true)
 
-    setLoading(true)
-
-    const { error } = await supabase.from('customers').insert({
+    const { data, error } = await supabase.from('customers').insert({
       name,
       email: email || null,
       phone: phone || null,
-      company_id: 'f8698771-013b-4166-8ff3-866438fc7c5e', // temporary placeholder
-    })
+      billing_address: billingAddress || null,
+      user_id: userId,
+    }).select()
 
-    if (!error) {
+    if (error) {
+      alert('Error: ' + error.message)
+      console.error(error)
+    } else {
       setName('')
       setEmail('')
       setPhone('')
-      fetchCustomers()
-    } else {
-      alert('Error adding customer: ' + error.message)
+      setBillingAddress('')
+      // Reload list
+      const { data: list } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', userId)
+        .order('name')
+      if (list) setCustomers(list)
     }
-
-    setLoading(false)
+    setSaving(false)
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-8 max-w-5xl mx-auto">
       <h1 className="text-3xl font-bold mb-6">Customers</h1>
 
-      {/* Add Customer Form */}
-      <form onSubmit={handleSubmit} className="mb-8 p-6 bg-gray-50 rounded-lg border">
-        <h2 className="text-xl font-semibold mb-4">Add New Customer</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input
-            type="text"
-            placeholder="Customer name *"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="border p-2 rounded"
-            required
-          />
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="border p-2 rounded"
-          />
-          <input
-            type="tel"
-            placeholder="Phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="border p-2 rounded"
-          />
-        </div>
+      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg border mb-8 space-y-4">
+        <h2 className="text-xl font-semibold">Add Customer</h2>
+        <input
+          type="text"
+          placeholder="Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          className="w-full border p-2 rounded"
+        />
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full border p-2 rounded"
+        />
+        <input
+          type="text"
+          placeholder="Phone"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className="w-full border p-2 rounded"
+        />
+        <textarea
+          placeholder="Billing Address"
+          value={billingAddress}
+          onChange={(e) => setBillingAddress(e.target.value)}
+          className="w-full border p-2 rounded"
+          rows={2}
+        />
         <button
           type="submit"
-          disabled={loading}
-          className="mt-4 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+          disabled={saving}
+          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
         >
-          {loading ? 'Adding...' : 'Add Customer'}
+          {saving ? 'Saving...' : 'Add Customer'}
         </button>
       </form>
 
-      {/* Customer List */}
-      <div>
-        <h2 className="text-xl font-semibold mb-4">All Customers ({customers.length})</h2>
-        {customers.length === 0 ? (
-          <p className="text-gray-500">No customers yet. Add one above.</p>
-        ) : (
-          <div className="space-y-3">
-            {customers.map((customer) => (
-              <div key={customer.id} className="border p-4 rounded bg-white">
-                <div className="font-medium">{customer.name}</div>
-                <div className="text-sm text-gray-600">
-                  {customer.email && <span>{customer.email} • </span>}
-                  {customer.phone && <span>{customer.phone}</span>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {loading ? (
+        <p>Loading...</p>
+      ) : (
+        <div className="border rounded overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="text-left p-3">Name</th>
+                <th className="text-left p-3">Email</th>
+                <th className="text-left p-3">Phone</th>
+                <th className="text-left p-3">Address</th>
+              </tr>
+            </thead>
+            <tbody>
+              {customers.map((c) => (
+                <tr key={c.id} className="border-t">
+                  <td className="p-3">{c.name}</td>
+                  <td className="p-3">{c.email || '—'}</td>
+                  <td className="p-3">{c.phone || '—'}</td>
+                  <td className="p-3">{c.billing_address || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
