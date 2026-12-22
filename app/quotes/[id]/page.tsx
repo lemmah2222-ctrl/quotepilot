@@ -125,6 +125,19 @@ function QuoteDetailPageContent() {
     e.target.value = ''
   }
 
+  async function deletePhoto(fileName: string) {
+    if (!confirm('Delete this photo?')) return
+    const { error } = await supabase.storage
+      .from('job-photos')
+      .remove([`${id}/${fileName}`])
+
+    if (!error) {
+      loadPhotos()
+    } else {
+      alert('Could not delete photo')
+    }
+  }
+
   function updateLineItem(index: number, field: keyof LineItem, value: string | number) {
     const updated = [...lineItems]
     updated[index] = { ...updated[index], [field]: value }
@@ -486,12 +499,18 @@ function QuoteDetailPageContent() {
         {photos.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {photos.map((photo) => (
-              <div key={photo.name} className="border rounded overflow-hidden">
+              <div key={photo.name} className="border rounded overflow-hidden relative group">
                 <img
                   src={photo.url}
                   alt={photo.name}
                   className="w-full h-48 object-cover"
                 />
+                <button
+                  onClick={() => deletePhoto(photo.name)}
+                  className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  Delete
+                </button>
               </div>
             ))}
           </div>
