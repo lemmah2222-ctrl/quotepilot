@@ -29,6 +29,11 @@ type Quote = {
   quote_line_items: LineItem[]
 }
 
+type Photo = {
+  name: string
+  url: string
+}
+
 const STATUSES = [
   'draft',
   'awaiting_response',
@@ -51,6 +56,8 @@ function QuoteDetailPageContent() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [photos, setPhotos] = useState<Photo[]>([])
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -76,7 +83,47 @@ function QuoteDetailPageContent() {
     }
 
     loadQuote()
+    loadPhotos()
   }, [id])
+
+  async function loadPhotos() {
+    if (!id) return
+    const { data } = await supabase.storage
+      .from('job-photos')
+      .list(id)
+
+    if (data) {
+      const photoList = data
+        .filter(file => file.name !== '.emptyFolderPlaceholder')
+        .map(file => ({
+          name: file.name,
+          url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${file.name}`).data.publicUrl
+        }))
+      setPhotos(photoList)
+    }
+  }
+
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    if (!e.target.files || !id) return
+    setUploading(true)
+
+    const file = e.target.files[0]
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${Date.now()}.${fileExt}`
+    const filePath = `${id}/${fileName}`
+
+    const { error } = await supabase.storage
+      .from('job-photos')
+      .upload(filePath, file)
+
+    if (error) {
+      alert('Upload failed: ' + error.message)
+    } else {
+      loadPhotos()
+    }
+    setUploading(false)
+    e.target.value = ''
+  }
 
   function updateLineItem(index: number, field: keyof LineItem, value: string | number) {
     const updated = [...lineItems]
@@ -415,10 +462,43 @@ function QuoteDetailPageContent() {
       <button
         onClick={saveChanges}
         disabled={saving}
-        className="bg-green-600 text-white px-8 py-3 rounded hover:bg-green-700 disabled:opacity-50"
+        className="bg-green-600 text-white px-8 py-3 rounded hover:bg-green-700 disabled:opacity-50 mb-10"
       >
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
+
+      {/* Photo Upload Section */}
+      <div className="border-t pt-8">
+        <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
+        
+        <div className="mb-6">
+          <label className="block mb-2 font-medium">Upload Photo</label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            disabled={uploading}
+            className="block"
+          />
+          {uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}
+        </div>
+
+        {photos.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {photos.map((photo) => (
+              <div key={photo.name} className="border rounded overflow-hidden">
+                <img
+                  src={photo.url}
+                  alt={photo.name}
+                  className="w-full h-48 object-cover"
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-gray-500">No photos uploaded yet.</p>
+        )}
+      </div>
     </div>
   )
 }
