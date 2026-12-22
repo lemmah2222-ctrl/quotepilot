@@ -483,8 +483,8 @@ function QuoteDetailPageContent() {
                 <div className="p-3">
                   <input
                     type="text"
-                    value={photo.caption || ''}
-                    onChange={(e) => updateCaption(photo, e.target.value)}
+                    defaultValue={photo.caption || ''}
+                    onBlur={(e) => updateCaption(photo, e.target.value)}
                     placeholder="Add a caption..."
                     className="w-full border p-2 rounded text-sm"
                   />
