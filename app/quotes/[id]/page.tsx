@@ -400,7 +400,13 @@ function QuoteDetailPageContent() {
     <div className="p-8 max-w-4xl mx-auto">
       <div className="mb-6 flex justify-between items-center">
         <Link href="/quotes-list" className="text-blue-600 hover:underline">← Back to Quotes</Link>
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
+          <Link
+            href={`/report/${id}`}
+            className="bg-teal-600 text-white px-4 py-2 rounded hover:bg-teal-700"
+          >
+            View Report
+          </Link>
           <button onClick={downloadPDF} className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900">
             Download Quote PDF
           </button>
@@ -467,7 +473,6 @@ function QuoteDetailPageContent() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Section */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
 
