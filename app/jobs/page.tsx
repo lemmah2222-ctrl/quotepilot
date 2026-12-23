@@ -11,8 +11,8 @@ type Job = {
   status: string
   total: number
   created_at: string
-  customers: { name: string } | { name: string }[] | null
-  photos?: { name: string; url: string }[]
+  customers: { name: string } | null
+  photos?: { url: string; category: string | null }[]
 }
 
 export default function JobsPage() {
@@ -47,80 +47,86 @@ export default function JobsPage() {
 
       if (data) {
         const jobsWithPhotos = await Promise.all(
-          (data as Job[]).map(async (job) => {
-            const { data: files } = await supabase.storage
-              .from('job-photos')
-              .list(job.id)
+          data.map(async (job) => {
+            const { data: photoRecords } = await supabase
+              .from('photos')
+              .select('file_name, category')
+              .eq('quote_id', job.id)
+              .limit(6)
 
-            const photos = files
-              ?.filter(f => f.name !== '.emptyFolderPlaceholder')
-              .slice(0, 3)
-              .map(file => ({
-                name: file.name,
-                url: supabase.storage.from('job-photos').getPublicUrl(`${job.id}/${file.name}`).data.publicUrl
-              })) || []
+            const photos = photoRecords?.map(p => ({
+              url: supabase.storage.from('job-photos').getPublicUrl(`${job.id}/${p.file_name}`).data.publicUrl,
+              category: p.category
+            })) || []
 
             return { ...job, photos }
           })
         )
-        setJobs(jobsWithPhotos)
+        setJobs(jobsWithPhotos as Job[])
       }
       setLoading(false)
     }
+
     loadJobs()
   }, [userId])
-
-  const getCustomerName = (customers: Job['customers']) => {
-    if (!customers) return '—'
-    if (Array.isArray(customers)) return customers[0]?.name || '—'
-    return customers.name || '—'
-  }
 
   if (loading) return <div className="p-8">Loading jobs...</div>
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold mb-2">Jobs</h1>
-      <p className="text-gray-600 mb-6">Accepted and active jobs</p>
+      <h1 className="text-3xl font-bold mb-6">Jobs</h1>
 
       {jobs.length === 0 ? (
-        <p className="text-gray-500">No jobs yet. Accept a quote to turn it into a job.</p>
+        <p className="text-gray-500">No active jobs yet. Accept a quote to turn it into a job.</p>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {jobs.map((job) => (
-            <Link
-              key={job.id}
-              href={`/quotes/${job.id}`}
-              className="block border rounded-lg p-5 hover:bg-gray-50 transition-colors"
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <div className="font-semibold text-lg">{job.quote_number}</div>
-                  <div className="text-gray-700">{job.title || 'Untitled Job'}</div>
-                  <div className="text-sm text-gray-500 mt-1">
-                    Customer: {getCustomerName(job.customers)}
+            <Link key={job.id} href={`/quotes/${job.id}`}>
+              <div className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
+                {/* Photo thumbnails */}
+                {job.photos && job.photos.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-1 h-40">
+                    {job.photos.slice(0, 3).map((photo, i) => (
+                      <div key={i} className="relative">
+                        <img
+                          src={photo.url}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                        {photo.category && (
+                          <div className="absolute bottom-1 left-1 bg-black/70 text-white text-xs px-1 rounded">
+                            {photo.category}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                </div>
-                <div className="text-right">
-                  <div className="capitalize text-sm bg-green-100 text-green-800 px-3 py-1 rounded-full">
-                    {job.status.replace('_', ' ')}
+                ) : (
+                  <div className="h-40 bg-gray-100 flex items-center justify-center text-gray-400">
+                    No photos
                   </div>
-                  <div className="font-medium mt-2">${Number(job.total).toFixed(2)}</div>
+                )}
+
+                <div className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h2 className="font-semibold text-lg">{job.quote_number}</h2>
+                      <p className="text-sm text-gray-600">{job.customers?.name || '—'}</p>
+                      {job.title && <p className="text-sm mt-1">{job.title}</p>}
+                    </div>
+                    <span className={`text-xs px-2 py-1 rounded capitalize ${
+                      job.status === 'completed' || job.status === 'invoiced' ? 'bg-green-100 text-green-800' :
+                      job.status === 'scheduled' ? 'bg-blue-100 text-blue-800' :
+                      'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {job.status.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <div className="mt-3 text-right font-medium">
+                    ${Number(job.total).toFixed(2)}
+                  </div>
                 </div>
               </div>
-
-              {job.photos && job.photos.length > 0 && (
-                <div className="flex gap-2 mt-3">
-                  {job.photos.map((photo) => (
-                    <img
-                      key={photo.name}
-                      src={photo.url}
-                      alt=""
-                      className="w-20 h-20 object-cover rounded"
-                    />
-                  ))}
-                </div>
-              )}
             </Link>
           ))}
         </div>
