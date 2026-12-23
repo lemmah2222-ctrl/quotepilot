@@ -383,6 +383,14 @@ function QuoteDetailPageContent() {
     doc.save(`${quote.quote_number.replace('Q-', 'INV-')}-Invoice.pdf`)
   }
 
+  // Group photos by category
+  const groupedPhotos = photos.reduce((groups, photo) => {
+    const cat = photo.category || 'Uncategorized'
+    if (!groups[cat]) groups[cat] = []
+    groups[cat].push(photo)
+    return groups
+  }, {} as Record<string, Photo[]>)
+
   if (loading) return <div className="p-8">Loading...</div>
   if (!quote) return <div className="p-8">Quote not found</div>
 
@@ -457,7 +465,7 @@ function QuoteDetailPageContent() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Section with Dynamic Categories and Badges */}
+      {/* Photo Section - Grouped by Category */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
 
@@ -484,41 +492,48 @@ function QuoteDetailPageContent() {
         </div>
 
         {photos.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {photos.map((photo) => (
-              <div key={photo.name} className="border rounded-lg overflow-hidden">
-                <div className="relative group">
-                  <img src={photo.url} alt={photo.caption || photo.name} className="w-full h-64 object-cover" />
-                  {photo.category && (
-                    <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-                      {photo.category}
+          <div className="space-y-10">
+            {Object.entries(groupedPhotos).map(([category, categoryPhotos]) => (
+              <div key={category}>
+                <h3 className="text-xl font-semibold mb-4 capitalize border-b pb-2">{category}</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {categoryPhotos.map((photo) => (
+                    <div key={photo.name} className="border rounded-lg overflow-hidden">
+                      <div className="relative group">
+                        <img src={photo.url} alt={photo.caption || photo.name} className="w-full h-64 object-cover" />
+                        {photo.category && (
+                          <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                            {photo.category}
+                          </div>
+                        )}
+                        <button
+                          onClick={() => deletePhoto(photo)}
+                          className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      <div className="p-3 space-y-2">
+                        <select
+                          value={photo.category || ''}
+                          onChange={(e) => updatePhotoMeta(photo, { category: e.target.value })}
+                          className="w-full border p-2 rounded text-sm"
+                        >
+                          <option value="">No category</option>
+                          {categories.map((cat) => (
+                            <option key={cat.id} value={cat.name}>{cat.name}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          defaultValue={photo.caption || ''}
+                          onBlur={(e) => updateCaption(photo, e.target.value)}
+                          placeholder="Add a caption..."
+                          className="w-full border p-2 rounded text-sm"
+                        />
+                      </div>
                     </div>
-                  )}
-                  <button
-                    onClick={() => deletePhoto(photo)}
-                    className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    Delete
-                  </button>
-                </div>
-                <div className="p-3 space-y-2">
-                  <select
-                    value={photo.category || ''}
-                    onChange={(e) => updatePhotoMeta(photo, { category: e.target.value })}
-                    className="w-full border p-2 rounded text-sm"
-                  >
-                    <option value="">No category</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.name}>{cat.name}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    defaultValue={photo.caption || ''}
-                    onBlur={(e) => updateCaption(photo, e.target.value)}
-                    placeholder="Add a caption..."
-                    className="w-full border p-2 rounded text-sm"
-                  />
+                  ))}
                 </div>
               </div>
             ))}
