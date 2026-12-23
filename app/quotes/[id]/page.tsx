@@ -27,6 +27,17 @@ type Quote = {
   created_at: string
   customers: { name: string; email: string | null; phone: string | null } | null
   quote_line_items: LineItem[]
+  inspection_requested?: boolean
+  inspection_date_set?: boolean
+  report_completed?: boolean
+  report_sent?: boolean
+  accepted_notes?: string | null
+  declined_notes?: string | null
+  materials_notes?: string | null
+  scheduled_notes?: string | null
+  completed_notes?: string | null
+  invoiced_notes?: string | null
+  paid_notes?: string | null
 }
 
 type Photo = {
@@ -71,6 +82,19 @@ function QuoteDetailPageContent() {
   const [categories, setCategories] = useState<Category[]>([])
   const [newCategory, setNewCategory] = useState('')
 
+  // Checklist + notes
+  const [inspectionRequested, setInspectionRequested] = useState(false)
+  const [inspectionDateSet, setInspectionDateSet] = useState(false)
+  const [reportCompleted, setReportCompleted] = useState(false)
+  const [reportSent, setReportSent] = useState(false)
+  const [acceptedNotes, setAcceptedNotes] = useState('')
+  const [declinedNotes, setDeclinedNotes] = useState('')
+  const [materialsNotes, setMaterialsNotes] = useState('')
+  const [scheduledNotes, setScheduledNotes] = useState('')
+  const [completedNotes, setCompletedNotes] = useState('')
+  const [invoicedNotes, setInvoicedNotes] = useState('')
+  const [paidNotes, setPaidNotes] = useState('')
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUserId(data.user?.id ?? null)
@@ -100,6 +124,17 @@ function QuoteDetailPageContent() {
       setTitle(data.title || '')
       setStatus(data.status)
       setLineItems(data.quote_line_items || [])
+      setInspectionRequested(data.inspection_requested || false)
+      setInspectionDateSet(data.inspection_date_set || false)
+      setReportCompleted(data.report_completed || false)
+      setReportSent(data.report_sent || false)
+      setAcceptedNotes(data.accepted_notes || '')
+      setDeclinedNotes(data.declined_notes || '')
+      setMaterialsNotes(data.materials_notes || '')
+      setScheduledNotes(data.scheduled_notes || '')
+      setCompletedNotes(data.completed_notes || '')
+      setInvoicedNotes(data.invoiced_notes || '')
+      setPaidNotes(data.paid_notes || '')
     }
     setLoading(false)
   }
@@ -242,6 +277,17 @@ function QuoteDetailPageContent() {
         subtotal,
         tax_amount: taxAmount,
         total,
+        inspection_requested: inspectionRequested,
+        inspection_date_set: inspectionDateSet,
+        report_completed: reportCompleted,
+        report_sent: reportSent,
+        accepted_notes: acceptedNotes || null,
+        declined_notes: declinedNotes || null,
+        materials_notes: materialsNotes || null,
+        scheduled_notes: scheduledNotes || null,
+        completed_notes: completedNotes || null,
+        invoiced_notes: invoicedNotes || null,
+        paid_notes: paidNotes || null,
       })
       .eq('id', id)
 
@@ -401,10 +447,7 @@ function QuoteDetailPageContent() {
       <div className="mb-6 flex justify-between items-center">
         <Link href="/quotes-list" className="text-blue-600 hover:underline">← Back to Quotes</Link>
         <div className="flex gap-3 flex-wrap">
-          <Link
-            href={`/report/${id}`}
-            className="bg-teal-600 text-white px-4 py-2 rounded hover:bg-teal-700"
-          >
+          <Link href={`/report/${id}`} className="bg-teal-600 text-white px-4 py-2 rounded hover:bg-teal-700">
             View Report
           </Link>
           <button onClick={downloadPDF} className="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-900">
@@ -433,6 +476,63 @@ function QuoteDetailPageContent() {
           {quote.customers?.email && ` • ${quote.customers.email}`}
           {quote.customers?.phone && ` • ${quote.customers.phone}`}
         </p>
+      </div>
+
+      {/* Progress + Notes */}
+      <div className="bg-gray-50 border rounded-lg p-5 mb-8 space-y-4">
+        <h2 className="text-lg font-semibold">Progress</h2>
+
+        <label className={`flex items-center gap-3 p-2 rounded ${inspectionRequested ? 'bg-green-100' : ''}`}>
+          <input type="checkbox" checked={inspectionRequested} onChange={(e) => setInspectionRequested(e.target.checked)} />
+          <span>Inspection Request</span>
+        </label>
+        <label className={`flex items-center gap-3 p-2 rounded ${inspectionDateSet ? 'bg-green-100' : ''}`}>
+          <input type="checkbox" checked={inspectionDateSet} onChange={(e) => setInspectionDateSet(e.target.checked)} />
+          <span>Inspection Date</span>
+        </label>
+        <label className={`flex items-center gap-3 p-2 rounded ${reportCompleted ? 'bg-green-100' : ''}`}>
+          <input type="checkbox" checked={reportCompleted} onChange={(e) => setReportCompleted(e.target.checked)} />
+          <span>Roof Report / Quotation Completed</span>
+        </label>
+        <label className={`flex items-center gap-3 p-2 rounded ${reportSent ? 'bg-green-100' : ''}`}>
+          <input type="checkbox" checked={reportSent} onChange={(e) => setReportSent(e.target.checked)} />
+          <span>Roof Report / Quotation Sent Out</span>
+        </label>
+
+        <div className={`p-3 rounded border ${status === 'accepted' ? 'bg-green-50 border-green-200' : 'bg-white'}`}>
+          <div className="font-medium mb-2">Accepted</div>
+          <textarea value={acceptedNotes} onChange={(e) => setAcceptedNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
+
+        <div className={`p-3 rounded border ${status === 'declined' ? 'bg-red-50 border-red-200' : 'bg-white'}`}>
+          <div className="font-medium mb-2">Declined</div>
+          <textarea value={declinedNotes} onChange={(e) => setDeclinedNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
+
+        <div className="p-3 rounded border bg-white">
+          <div className="font-medium mb-2">Material & Tools List</div>
+          <textarea value={materialsNotes} onChange={(e) => setMaterialsNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
+
+        <div className={`p-3 rounded border ${status === 'scheduled' ? 'bg-blue-50 border-blue-200' : 'bg-white'}`}>
+          <div className="font-medium mb-2">Scheduled</div>
+          <textarea value={scheduledNotes} onChange={(e) => setScheduledNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
+
+        <div className={`p-3 rounded border ${status === 'completed' ? 'bg-green-50 border-green-200' : 'bg-white'}`}>
+          <div className="font-medium mb-2">Completed</div>
+          <textarea value={completedNotes} onChange={(e) => setCompletedNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
+
+        <div className={`p-3 rounded border ${status === 'invoiced' ? 'bg-purple-50 border-purple-200' : 'bg-white'}`}>
+          <div className="font-medium mb-2">Invoiced</div>
+          <textarea value={invoicedNotes} onChange={(e) => setInvoicedNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
+
+        <div className="p-3 rounded border bg-white">
+          <div className="font-medium mb-2">Paid</div>
+          <textarea value={paidNotes} onChange={(e) => setPaidNotes(e.target.value)} placeholder="Notes..." className="w-full border p-2 rounded text-sm" rows={2} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -484,10 +584,7 @@ function QuoteDetailPageContent() {
             placeholder="Add new category..."
             className="flex-1 border p-2 rounded text-sm"
           />
-          <button
-            onClick={addCategory}
-            className="bg-gray-800 text-white px-4 py-2 rounded text-sm hover:bg-gray-900"
-          >
+          <button onClick={addCategory} className="bg-gray-800 text-white px-4 py-2 rounded text-sm hover:bg-gray-900">
             Add
           </button>
         </div>
