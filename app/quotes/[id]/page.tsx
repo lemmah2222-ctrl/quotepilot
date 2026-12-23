@@ -35,6 +35,7 @@ type Photo = {
   url: string
   caption?: string | null
   category?: string | null
+  include_in_report?: boolean
 }
 
 type Category = {
@@ -148,7 +149,8 @@ function QuoteDetailPageContent() {
             name: file.name,
             url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${file.name}`).data.publicUrl,
             caption: record?.caption || '',
-            category: record?.category || ''
+            category: record?.category || '',
+            include_in_report: record?.include_in_report || false
           }
         })
       setPhotos(photoList)
@@ -176,7 +178,8 @@ function QuoteDetailPageContent() {
         file_name: fileName,
         user_id: userId,
         caption: '',
-        category: ''
+        category: '',
+        include_in_report: false
       })
       loadPhotos()
     }
@@ -191,7 +194,7 @@ function QuoteDetailPageContent() {
     setPhotos(photos.map(p => p.name === photo.name ? { ...p, caption: newCaption } : p))
   }
 
-  async function updatePhotoMeta(photo: Photo, updates: { category?: string }) {
+  async function updatePhotoMeta(photo: Photo, updates: Partial<Photo>) {
     if (photo.id) {
       await supabase.from('photos').update(updates).eq('id', photo.id)
     }
@@ -383,7 +386,6 @@ function QuoteDetailPageContent() {
     doc.save(`${quote.quote_number.replace('Q-', 'INV-')}-Invoice.pdf`)
   }
 
-  // Group photos by category
   const groupedPhotos = photos.reduce((groups, photo) => {
     const cat = photo.category || 'Uncategorized'
     if (!groups[cat]) groups[cat] = []
@@ -465,7 +467,7 @@ function QuoteDetailPageContent() {
         {saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Photo Section - Grouped by Category */}
+      {/* Photo Section */}
       <div className="border-t pt-8">
         <h2 className="text-2xl font-semibold mb-4">Job Photos</h2>
 
@@ -531,6 +533,14 @@ function QuoteDetailPageContent() {
                           placeholder="Add a caption..."
                           className="w-full border p-2 rounded text-sm"
                         />
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={photo.include_in_report || false}
+                            onChange={(e) => updatePhotoMeta(photo, { include_in_report: e.target.checked })}
+                          />
+                          Include in report / invoice
+                        </label>
                       </div>
                     </div>
                   ))}
