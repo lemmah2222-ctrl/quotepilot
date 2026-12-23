@@ -11,8 +11,14 @@ type Job = {
   status: string
   total: number
   created_at: string
-  customers: { name: string } | null
+  customers: { name: string } | { name: string }[] | null
   photos?: { url: string; category: string | null }[]
+}
+
+const getCustomerName = (customers: Job['customers']) => {
+  if (!customers) return '—'
+  if (Array.isArray(customers)) return customers[0]?.name || '—'
+  return customers.name || '—'
 }
 
 export default function JobsPage() {
@@ -83,7 +89,6 @@ export default function JobsPage() {
           {jobs.map((job) => (
             <Link key={job.id} href={`/quotes/${job.id}`}>
               <div className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
-                {/* Photo thumbnails */}
                 {job.photos && job.photos.length > 0 ? (
                   <div className="grid grid-cols-3 gap-1 h-40">
                     {job.photos.slice(0, 3).map((photo, i) => (
@@ -111,7 +116,7 @@ export default function JobsPage() {
                   <div className="flex justify-between items-start">
                     <div>
                       <h2 className="font-semibold text-lg">{job.quote_number}</h2>
-                      <p className="text-sm text-gray-600">{job.customers?.name || '—'}</p>
+                      <p className="text-sm text-gray-600">{getCustomerName(job.customers)}</p>
                       {job.title && <p className="text-sm mt-1">{job.title}</p>}
                     </div>
                     <span className={`text-xs px-2 py-1 rounded capitalize ${
