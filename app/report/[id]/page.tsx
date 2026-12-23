@@ -16,7 +16,13 @@ type Quote = {
   id: string
   quote_number: string
   title: string | null
-  customers: { name: string } | null
+  customers: { name: string } | { name: string }[] | null
+}
+
+const getCustomerName = (customers: Quote['customers']) => {
+  if (!customers) return '—'
+  if (Array.isArray(customers)) return customers[0]?.name || '—'
+  return customers.name || '—'
 }
 
 function ReportPageContent() {
@@ -37,7 +43,7 @@ function ReportPageContent() {
         .eq('id', id)
         .single()
 
-      if (quoteData) setQuote(quoteData as Quote)
+      if (quoteData) setQuote(quoteData as unknown as Quote)
 
       const { data: photoRecords } = await supabase
         .from('photos')
@@ -79,7 +85,7 @@ function ReportPageContent() {
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold">Inspection Report</h1>
         <p className="text-xl mt-2">{quote.quote_number}</p>
-        <p className="text-gray-600">{quote.customers?.name}</p>
+        <p className="text-gray-600">{getCustomerName(quote.customers)}</p>
         {quote.title && <p className="mt-1">{quote.title}</p>}
       </div>
 
