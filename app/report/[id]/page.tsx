@@ -4,6 +4,8 @@ import { useEffect, useState, Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 type Photo = {
   name: string
@@ -82,6 +84,67 @@ function ReportPageContent() {
 
   const customer = quote ? getCustomer(quote.customers) : null
 
+  function downloadReportPDF() {
+    if (!quote || !customer) return
+
+    const doc = new jsPDF()
+
+    // Header
+    try { doc.addImage('/logo.png', 'PNG', 14, 10, 40, 12) } catch (e) {}
+    doc.setFontSize(16)
+    doc.setFont('helvetica', 'bold')
+    doc.text('CertiRoofs Inc.', 60, 18)
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'normal')
+    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 60, 24)
+    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 60, 29)
+
+    doc.setFontSize(18)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Roof Inspection Report', 140, 18)
+
+    // Project info
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, 45)
+    doc.text(`Customer: ${customer.name}`, 14, 52)
+    if (customer.billing_address) doc.text(`Address: ${customer.billing_address}`, 14, 58)
+    if (customer.phone) doc.text(`Tel: ${customer.phone}`, 14, 64)
+    if (customer.email) doc.text(`Email: ${customer.email}`, 14, 70)
+
+    doc.text(`Reference: ${quote.quote_number}`, 140, 45)
+    if (quote.title) doc.text(`Project: ${quote.title}`, 140, 52)
+
+    // Findings placeholder
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Inspection Results / Repair Overview', 14, 90)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    const findingsText = "The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system."
+    const splitFindings = doc.splitTextToSize(findingsText, 180)
+    doc.text(splitFindings, 14, 100)
+
+    // Pricing
+    const startY = 120
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Pricing', 14, startY)
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Subtotal: $${Number(quote.subtotal).toFixed(2)}`, 140, startY + 10)
+    doc.text(`Tax: $${Number(quote.tax_amount).toFixed(2)}`, 140, startY + 17)
+    doc.setFont('helvetica', 'bold')
+    doc.text(`Total: $${Number(quote.total).toFixed(2)}`, 140, startY + 26)
+
+    // Footer
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'italic')
+    doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved.`, 14, 280)
+
+    doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+  }
+
   if (loading) return <div className="p-8">Loading report...</div>
   if (!quote) return <div className="p-8">Quote not found</div>
 
@@ -121,8 +184,14 @@ function ReportPageContent() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-8">
+      <div className="max-w-5xl mx-auto px-8 flex justify-between items-center">
         <Link href={`/quotes/${id}`} className="text-blue-600 hover:underline text-sm">← Back to Quote</Link>
+        <button
+          onClick={downloadReportPDF}
+          className="bg-gray-800 text-white px-5 py-2 rounded hover:bg-gray-900 text-sm"
+        >
+          Download Report PDF
+        </button>
       </div>
 
       {/* Inspection Results */}
@@ -133,7 +202,6 @@ function ReportPageContent() {
           <p className="text-gray-700">
             The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system.
           </p>
-          {/* Placeholder for future detailed findings */}
           <div className="mt-6 p-4 bg-gray-50 border rounded">
             <p className="text-gray-500 italic">Detailed findings can be added here (or pulled from notes/line items later).</p>
           </div>
