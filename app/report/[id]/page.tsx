@@ -90,52 +90,80 @@ function ReportPageContent() {
     const doc = new jsPDF()
 
     // Header
-    try { doc.addImage('/logo.png', 'PNG', 14, 10, 40, 12) } catch (e) {}
-    doc.setFontSize(16)
-    doc.setFont('helvetica', 'bold')
-    doc.text('CertiRoofs Inc.', 60, 18)
-    doc.setFontSize(9)
-    doc.setFont('helvetica', 'normal')
-    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 60, 24)
-    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 60, 29)
-
-    doc.setFontSize(18)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Roof Inspection Report', 140, 18)
-
-    // Project info
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'normal')
-    doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, 45)
-    doc.text(`Customer: ${customer.name}`, 14, 52)
-    if (customer.billing_address) doc.text(`Address: ${customer.billing_address}`, 14, 58)
-    if (customer.phone) doc.text(`Tel: ${customer.phone}`, 14, 64)
-    if (customer.email) doc.text(`Email: ${customer.email}`, 14, 70)
-
-    doc.text(`Reference: ${quote.quote_number}`, 140, 45)
-    if (quote.title) doc.text(`Project: ${quote.title}`, 140, 52)
-
-    // Findings placeholder
+    try { doc.addImage('/logo.png', 'PNG', 14, 10, 35, 10) } catch (e) {}
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
-    doc.text('Inspection Results / Repair Overview', 14, 90)
+    doc.text('CertiRoofs Inc.', 55, 16)
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'normal')
+    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 55, 21)
+    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 55, 25)
+
+    doc.setFontSize(16)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Roof Inspection Report', 130, 18)
+
+    // Divider
+    doc.setDrawColor(185, 28, 28)
+    doc.setLineWidth(0.8)
+    doc.line(14, 32, 196, 32)
+
+    // Project info
+    let y = 42
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
+    doc.text(`Reference: ${quote.quote_number}`, 130, y)
+    y += 7
+
+    doc.text(`Customer: ${customer.name}`, 14, y)
+    if (quote.title) doc.text(`Project: ${quote.title}`, 130, y)
+    y += 7
+
+    if (customer.billing_address) {
+      const addressLines = doc.splitTextToSize(`Address: ${customer.billing_address}`, 90)
+      doc.text(addressLines, 14, y)
+      y += addressLines.length * 5 + 2
+    }
+
+    if (customer.phone) {
+      doc.text(`Tel: ${customer.phone}`, 14, y)
+      y += 6
+    }
+    if (customer.email) {
+      doc.text(`Email: ${customer.email}`, 14, y)
+      y += 6
+    }
+
+    y += 8
+
+    // Findings
+    doc.setFontSize(13)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Inspection Results / Repair Overview', 14, y)
+    y += 8
+
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     const findingsText = "The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system."
     const splitFindings = doc.splitTextToSize(findingsText, 180)
-    doc.text(splitFindings, 14, 100)
+    doc.text(splitFindings, 14, y)
+    y += splitFindings.length * 5 + 10
 
     // Pricing
-    const startY = 120
-    doc.setFontSize(12)
+    doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
-    doc.text('Pricing', 14, startY)
+    doc.text('Pricing', 14, y)
+    y += 10
+
     doc.setFontSize(11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Subtotal: $${Number(quote.subtotal).toFixed(2)}`, 140, startY + 10)
-    doc.text(`Tax: $${Number(quote.tax_amount).toFixed(2)}`, 140, startY + 17)
+    doc.text(`Subtotal: $${Number(quote.subtotal).toFixed(2)}`, 140, y)
+    y += 7
+    doc.text(`Tax: $${Number(quote.tax_amount).toFixed(2)}`, 140, y)
+    y += 7
     doc.setFont('helvetica', 'bold')
-    doc.text(`Total: $${Number(quote.total).toFixed(2)}`, 140, startY + 26)
+    doc.text(`Total: $${Number(quote.total).toFixed(2)}`, 140, y)
 
     // Footer
     doc.setFontSize(8)
