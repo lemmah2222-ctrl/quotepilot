@@ -46,6 +46,8 @@ type Quote = {
   completed_notes?: string | null
   invoiced_notes?: string | null
   paid_notes?: string | null
+  page3_content?: string | null
+  page4_content?: string | null
 }
 
 type Photo = {
@@ -82,6 +84,8 @@ function QuoteDetailPageContent() {
   const [status, setStatus] = useState('')
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [findings, setFindings] = useState<Finding[]>([])
+  const [page3Content, setPage3Content] = useState('')
+  const [page4Content, setPage4Content] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
@@ -144,8 +148,9 @@ function QuoteDetailPageContent() {
       setCompletedNotes(data.completed_notes || '')
       setInvoicedNotes(data.invoiced_notes || '')
       setPaidNotes(data.paid_notes || '')
+      setPage3Content(data.page3_content || '')
+      setPage4Content(data.page4_content || '')
 
-      // Load findings
       const { data: findingsData } = await supabase
         .from('inspection_findings')
         .select('*')
@@ -320,6 +325,8 @@ function QuoteDetailPageContent() {
         completed_notes: completedNotes || null,
         invoiced_notes: invoicedNotes || null,
         paid_notes: paidNotes || null,
+        page3_content: page3Content || null,
+        page4_content: page4Content || null,
       })
       .eq('id', id)
 
@@ -346,7 +353,6 @@ function QuoteDetailPageContent() {
       await supabase.from('quote_line_items').insert(itemsToInsert)
     }
 
-    // Save findings
     await supabase.from('inspection_findings').delete().eq('quote_id', id)
 
     const findingsToInsert = findings
@@ -654,7 +660,32 @@ function QuoteDetailPageContent() {
         + Add Finding
       </button>
 
-      <div className="bg-gray-50 p-4 rounded border text-right space-y-1 mb-6">
+      {/* Page 3 & Page 4 Content */}
+      <div className="mt-10 space-y-6">
+        <div>
+          <h2 className="text-xl font-semibold mb-2">Page 3 – Inspection Results / Repair Overview</h2>
+          <textarea
+            value={page3Content}
+            onChange={(e) => setPage3Content(e.target.value)}
+            placeholder="Type the full content for Page 3 of the report here (deficiencies, quantities, pricing, etc.)..."
+            className="w-full border p-3 rounded text-sm"
+            rows={12}
+          />
+        </div>
+
+        <div>
+          <h2 className="text-xl font-semibold mb-2">Page 4 – Options</h2>
+          <textarea
+            value={page4Content}
+            onChange={(e) => setPage4Content(e.target.value)}
+            placeholder="Type the full content for Page 4 of the report here (options, alternative repairs, additional pricing, etc.)..."
+            className="w-full border p-3 rounded text-sm"
+            rows={12}
+          />
+        </div>
+      </div>
+
+      <div className="bg-gray-50 p-4 rounded border text-right space-y-1 mb-6 mt-8">
         <div>Subtotal: ${subtotal.toFixed(2)}</div>
         <div>Tax (13%): ${taxAmount.toFixed(2)}</div>
         <div className="text-xl font-bold">Total: ${total.toFixed(2)}</div>
