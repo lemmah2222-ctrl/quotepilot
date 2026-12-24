@@ -89,32 +89,27 @@ function ReportPageContent() {
 
     const doc = new jsPDF()
 
-    // Logo + Company name on the left
-    try { doc.addImage('/logo.png', 'PNG', 14, 10, 35, 10) } catch (e) {}
-    doc.setFontSize(14)
-    doc.setFont('helvetica', 'bold')
-    doc.setTextColor(185, 28, 28)
-    doc.text('CertiRoofs Inc.', 14, 28)
-    doc.setTextColor(0, 0, 0)
+    // Logo only (it already contains the company name)
+    try { doc.addImage('/logo.png', 'PNG', 14, 10, 45, 14) } catch (e) {}
 
-    // Address under company name
+    // Address under the logo
     doc.setFontSize(8)
     doc.setFont('helvetica', 'normal')
-    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 14, 33)
-    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 14, 37)
+    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 14, 28)
+    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 14, 32)
 
     // Title on the right
     doc.setFontSize(16)
     doc.setFont('helvetica', 'bold')
-    doc.text('Roof Inspection Report', 110, 22)
+    doc.text('Roof Inspection Report', 110, 20)
 
     // Red divider line
     doc.setDrawColor(185, 28, 28)
     doc.setLineWidth(0.8)
-    doc.line(14, 42, 196, 42)
+    doc.line(14, 38, 196, 38)
 
     // Project info
-    let y = 52
+    let y = 48
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
