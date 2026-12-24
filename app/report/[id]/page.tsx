@@ -31,6 +31,8 @@ type Quote = {
   subtotal: number
   tax_amount: number
   total: number
+  page3_content?: string | null
+  page4_content?: string | null
 }
 
 const getCustomer = (customers: Quote['customers']) => {
@@ -56,6 +58,7 @@ function ReportPageContent() {
         .from('quotes')
         .select(`
           id, quote_number, title, created_at, subtotal, tax_amount, total,
+          page3_content, page4_content,
           customers ( name, email, phone, billing_address )
         `)
         .eq('id', id)
@@ -107,7 +110,6 @@ function ReportPageContent() {
 
     const doc = new jsPDF()
 
-    // Helper to draw the standard header on any page
     const drawHeader = (pageNumber?: number) => {
       try { doc.addImage('/logo.png', 'PNG', 14, 8, 40, 12) } catch (e) {}
 
@@ -135,16 +137,20 @@ function ReportPageContent() {
       doc.line(14, 34, 196, 34)
     }
 
+    const drawFooter = () => {
+      doc.setFontSize(7)
+      doc.setFont('helvetica', 'italic')
+      doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
+    }
+
     // ========== PAGE 1: COVER ==========
     drawHeader(1)
-
     let y = 42
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
     doc.text(`Project: ${quote.title || customer.name}`, 120, y)
     y += 7
-
     doc.text(`To: ${customer.name}`, 14, y)
     y += 6
     if (customer.billing_address) {
@@ -152,49 +158,29 @@ function ReportPageContent() {
       doc.text(addr, 14, y)
       y += addr.length * 5 + 2
     }
-    if (customer.phone) {
-      doc.text(`Tel: ${customer.phone}`, 14, y)
-      y += 5
-    }
-    if (customer.email) {
-      doc.text(`Email: ${customer.email}`, 14, y)
-      y += 5
-    }
-
+    if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
+    if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
     doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
 
-    // Cover photo: category "House" + caption "1"
     const coverPhoto = photos.find(p =>
-      (p.category || '').toLowerCase() === 'house' &&
-      (p.caption || '').trim() === '1'
+      (p.category || '').toLowerCase() === 'house' && (p.caption || '').trim() === '1'
     ) || photos[0]
 
     if (coverPhoto) {
-      try {
-        doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110)
-      } catch (e) {
-        doc.text('(Cover photo could not be loaded)', 14, y + 20)
-      }
+      try { doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110) } catch (e) {}
     }
-
-    // Footer
-    doc.setFontSize(7)
-    doc.setFont('helvetica', 'italic')
-    doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
+    drawFooter()
 
     // ========== PAGE 2: QUALIFICATIONS ==========
     doc.addPage()
     drawHeader(2)
-
     y = 46
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
     doc.text('Trade Qualifications:', 14, y)
     y += 10
-
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
-
     const quals = [
       'Certificate Of Qualification— Roofer. Province Of Alberta. Apprenticeship And Trade Certification Branch.',
       '',
@@ -204,35 +190,24 @@ function ReportPageContent() {
       'Certificate Of Qualification—Roofing, Damp & Waterproofing. Interprovincial—Canada.',
       'Ministry Of Advanced Education, Training & Technology. Red Seal.',
     ]
-
     quals.forEach(line => {
       if (line) {
         const lines = doc.splitTextToSize(line, 180)
         doc.text(lines, 14, y)
         y += lines.length * 5 + 2
-      } else {
-        y += 4
-      }
+      } else y += 4
     })
-
     y += 10
-
-    // Placeholder for the three HAAG logos + Tile Roofing Institute
     doc.setFontSize(9)
     doc.setFont('helvetica', 'italic')
     doc.text('[HAAG Certified Inspector Logos will appear here]', 14, y)
     y += 30
     doc.text('[Tile Roofing Institute – Certified Approved Installer logo will appear here]', 14, y)
+    drawFooter()
 
-    // Footer
-    doc.setFontSize(7)
-    doc.setFont('helvetica', 'italic')
-    doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
-
-    // ========== PAGE 3: INSPECTION RESULTS ==========
+    // ========== PAGE 3: INSPECTION RESULTS (from page3_content) ==========
     doc.addPage()
     drawHeader(3)
-
     y = 46
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
@@ -241,25 +216,96 @@ function ReportPageContent() {
 
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
-    const intro = 'The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system.'
-    const introLines = doc.splitTextToSize(intro, 180)
-    doc.text(introLines, 14, y)
-    y += introLines.length * 5 + 8
-
-    if (findings.length > 0) {
-      autoTable(doc, {
-        startY: y,
-        head: [['Description', 'Quantity', 'Location']],
-        body: findings.map(f => [f.description, f.quantity || '—', f.location || '—']),
-        theme: 'striped',
-        headStyles: { fillColor: [185, 28, 28] },
-        styles: { fontSize: 9 },
-      })
+    if (quote.page3_content) {
+      const lines = doc.splitTextToSize(quote.page3_content, 180)
+      doc.text(lines, 14, y)
+    } else {
+      doc.setFont('helvetica', 'italic')
+      doc.text('No content entered for Page 3 yet.', 14, y)
     }
+    drawFooter()
 
-    doc.setFontSize(7)
-    doc.setFont('helvetica', 'italic')
-    doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
+    // ========== PAGE 4: OPTIONS (from page4_content) ==========
+    doc.addPage()
+    drawHeader(4)
+    y = 46
+    doc.setFontSize(13)
+    doc.setFont('helvetica', 'bold')
+    doc.text('OPTIONS:', 14, y)
+    y += 10
+
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    if (quote.page4_content) {
+      const lines = doc.splitTextToSize(quote.page4_content, 180)
+      doc.text(lines, 14, y)
+    } else {
+      doc.setFont('helvetica', 'italic')
+      doc.text('No content entered for Page 4 yet.', 14, y)
+    }
+    drawFooter()
+
+    // ========== PAGE 11: AERIAL DRONE ==========
+    doc.addPage()
+    drawHeader(11)
+    y = 46
+
+    const aerialMain = photos.find(p =>
+      (p.category || '').toLowerCase() === 'aerial' &&
+      ((p.caption || '').trim() === '#1' || (p.caption || '').trim() === '1')
+    )
+
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Aerial Photo', 80, y)
+    y += 8
+
+    const cloudflareUrl = 'https://your-cloudflare-zoom-url-here.com' // ← update this
+    doc.setTextColor(0, 0, 255)
+    doc.setFont('helvetica', 'normal')
+    doc.textWithLink('Click on Link', 130, y - 8, { url: cloudflareUrl })
+    doc.setTextColor(0, 0, 0)
+
+    if (aerialMain) {
+      try {
+        doc.addImage(aerialMain.url, 'JPEG', 14, y, 182, 120)
+      } catch (e) {}
+    }
+    drawFooter()
+
+    // ========== PAGE 12: AERIAL N/S/E/W ==========
+    doc.addPage()
+    drawHeader(12)
+    y = 46
+
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Aerial Photos', 90, y)
+    y += 8
+
+    const directions = [
+      { caption: 'N', label: 'North', x: 14, y: y },
+      { caption: 'S', label: 'South', x: 110, y: y },
+      { caption: 'E', label: 'East', x: 14, y: y + 70 },
+      { caption: 'W', label: 'West', x: 110, y: y + 70 },
+    ]
+
+    directions.forEach(dir => {
+      const photo = photos.find(p =>
+        (p.category || '').toLowerCase() === 'aerial' &&
+        (p.caption || '').trim().toUpperCase() === dir.caption
+      )
+      if (photo) {
+        try {
+          doc.addImage(photo.url, 'JPEG', dir.x, dir.y, 80, 55)
+        } catch (e) {}
+      }
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'bold')
+      doc.text(dir.label, dir.x + 30, dir.y + 62)
+    })
+
+    drawFooter()
 
     doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
   }
