@@ -15,6 +15,14 @@ type LineItem = {
   line_total?: number
 }
 
+type Finding = {
+  id?: string
+  description: string
+  quantity: string
+  location?: string
+  severity?: string
+}
+
 type Quote = {
   id: string
   quote_number: string
@@ -73,6 +81,7 @@ function QuoteDetailPageContent() {
   const [title, setTitle] = useState('')
   const [status, setStatus] = useState('')
   const [lineItems, setLineItems] = useState<LineItem[]>([])
+  const [findings, setFindings] = useState<Finding[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
@@ -135,6 +144,15 @@ function QuoteDetailPageContent() {
       setCompletedNotes(data.completed_notes || '')
       setInvoicedNotes(data.invoiced_notes || '')
       setPaidNotes(data.paid_notes || '')
+
+      // Load findings
+      const { data: findingsData } = await supabase
+        .from('inspection_findings')
+        .select('*')
+        .eq('quote_id', id)
+        .order('sort_order')
+
+      setFindings(findingsData || [])
     }
     setLoading(false)
   }
@@ -259,6 +277,20 @@ function QuoteDetailPageContent() {
     setLineItems(lineItems.filter((_, i) => i !== index))
   }
 
+  function updateFinding(index: number, field: keyof Finding, value: string) {
+    const updated = [...findings]
+    updated[index] = { ...updated[index], [field]: value }
+    setFindings(updated)
+  }
+
+  function addFinding() {
+    setFindings([...findings, { description: '', quantity: '' }])
+  }
+
+  function removeFinding(index: number) {
+    setFindings(findings.filter((_, i) => i !== index))
+  }
+
   const subtotal = lineItems.reduce((sum, item) => sum + (Number(item.quantity) * Number(item.unit_price)), 0)
   const taxRate = 0.13
   const taxAmount = subtotal * taxRate
@@ -312,6 +344,25 @@ function QuoteDetailPageContent() {
 
     if (itemsToInsert.length > 0) {
       await supabase.from('quote_line_items').insert(itemsToInsert)
+    }
+
+    // Save findings
+    await supabase.from('inspection_findings').delete().eq('quote_id', id)
+
+    const findingsToInsert = findings
+      .filter(f => f.description.trim())
+      .map((f, index) => ({
+        quote_id: id,
+        user_id: userId,
+        description: f.description.trim(),
+        quantity: f.quantity || null,
+        location: f.location || null,
+        severity: f.severity || null,
+        sort_order: index,
+      }))
+
+    if (findingsToInsert.length > 0 && userId) {
+      await supabase.from('inspection_findings').insert(findingsToInsert)
     }
 
     setMessage('Quote updated successfully!')
@@ -562,6 +613,46 @@ function QuoteDetailPageContent() {
         ))}
       </div>
       <button type="button" onClick={addLineItem} className="text-blue-600 hover:text-blue-800 mb-6 block">+ Add Line Item</button>
+
+      {/* Inspection Findings */}
+      <h2 className="text-xl font-semibold mb-3 mt-8">Inspection Findings</h2>
+      <div className="space-y-3 mb-4">
+        {findings.map((finding, index) => (
+          <div key={index} className="grid grid-cols-12 gap-2 items-center">
+            <input
+              type="text"
+              value={finding.description}
+              onChange={(e) => updateFinding(index, 'description', e.target.value)}
+              className="col-span-6 border p-2 rounded"
+              placeholder="Deficiency / finding description"
+            />
+            <input
+              type="text"
+              value={finding.quantity}
+              onChange={(e) => updateFinding(index, 'quantity', e.target.value)}
+              className="col-span-2 border p-2 rounded"
+              placeholder="Qty (e.g. 15 lin ft)"
+            />
+            <input
+              type="text"
+              value={finding.location || ''}
+              onChange={(e) => updateFinding(index, 'location', e.target.value)}
+              className="col-span-3 border p-2 rounded"
+              placeholder="Location (optional)"
+            />
+            <button
+              type="button"
+              onClick={() => removeFinding(index)}
+              className="col-span-1 text-red-500 text-xl"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={addFinding} className="text-blue-600 hover:text-blue-800 mb-6 block">
+        + Add Finding
+      </button>
 
       <div className="bg-gray-50 p-4 rounded border text-right space-y-1 mb-6">
         <div>Subtotal: ${subtotal.toFixed(2)}</div>
