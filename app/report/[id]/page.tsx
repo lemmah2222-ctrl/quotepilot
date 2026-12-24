@@ -89,39 +89,44 @@ function ReportPageContent() {
 
     const doc = new jsPDF()
 
-    // Header
+    // Logo + Company name on the left
     try { doc.addImage('/logo.png', 'PNG', 14, 10, 35, 10) } catch (e) {}
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
-    doc.text('CertiRoofs Inc.', 55, 16)
+    doc.setTextColor(185, 28, 28)
+    doc.text('CertiRoofs Inc.', 14, 28)
+    doc.setTextColor(0, 0, 0)
+
+    // Address under company name
     doc.setFontSize(8)
     doc.setFont('helvetica', 'normal')
-    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 55, 21)
-    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 55, 25)
+    doc.text('269 7th Street S.W., Medicine Hat, AB T1A 4K2', 14, 33)
+    doc.text('Tel: 403-952-1173  •  certiroofs@shaw.ca', 14, 37)
 
+    // Title on the right
     doc.setFontSize(16)
     doc.setFont('helvetica', 'bold')
-    doc.text('Roof Inspection Report', 130, 18)
+    doc.text('Roof Inspection Report', 110, 22)
 
-    // Divider
+    // Red divider line
     doc.setDrawColor(185, 28, 28)
     doc.setLineWidth(0.8)
-    doc.line(14, 32, 196, 32)
+    doc.line(14, 42, 196, 42)
 
     // Project info
-    let y = 42
+    let y = 52
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
-    doc.text(`Reference: ${quote.quote_number}`, 130, y)
+    doc.text(`Reference: ${quote.quote_number}`, 120, y)
     y += 7
 
     doc.text(`Customer: ${customer.name}`, 14, y)
-    if (quote.title) doc.text(`Project: ${quote.title}`, 130, y)
+    if (quote.title) doc.text(`Project: ${quote.title}`, 120, y)
     y += 7
 
     if (customer.billing_address) {
-      const addressLines = doc.splitTextToSize(`Address: ${customer.billing_address}`, 90)
+      const addressLines = doc.splitTextToSize(`Address: ${customer.billing_address}`, 100)
       doc.text(addressLines, 14, y)
       y += addressLines.length * 5 + 2
     }
