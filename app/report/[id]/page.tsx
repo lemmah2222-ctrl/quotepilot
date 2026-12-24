@@ -14,6 +14,14 @@ type Photo = {
   category?: string | null
 }
 
+type Finding = {
+  id: string
+  description: string
+  quantity: string | null
+  location: string | null
+  severity: string | null
+}
+
 type Quote = {
   id: string
   quote_number: string
@@ -37,6 +45,7 @@ function ReportPageContent() {
 
   const [quote, setQuote] = useState<Quote | null>(null)
   const [photos, setPhotos] = useState<Photo[]>([])
+  const [findings, setFindings] = useState<Finding[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -69,6 +78,15 @@ function ReportPageContent() {
         }))
         setPhotos(photoList)
       }
+
+      const { data: findingsData } = await supabase
+        .from('inspection_findings')
+        .select('*')
+        .eq('quote_id', id)
+        .order('sort_order')
+
+      if (findingsData) setFindings(findingsData)
+
       setLoading(false)
     }
 
@@ -145,10 +163,35 @@ function ReportPageContent() {
 
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
-    const findingsText = "The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system."
-    const splitFindings = doc.splitTextToSize(findingsText, 180)
-    doc.text(splitFindings, 14, y)
-    y += splitFindings.length * 5 + 10
+    const introText = "The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system."
+    const splitIntro = doc.splitTextToSize(introText, 180)
+    doc.text(splitIntro, 14, y)
+    y += splitIntro.length * 5 + 8
+
+    if (findings.length > 0) {
+      autoTable(doc, {
+        startY: y,
+        head: [['Description', 'Quantity', 'Location']],
+        body: findings.map(f => [
+          f.description,
+          f.quantity || '—',
+          f.location || '—',
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [185, 28, 28] },
+        styles: { fontSize: 9 },
+        columnStyles: {
+          0: { cellWidth: 100 },
+          1: { cellWidth: 35 },
+          2: { cellWidth: 45 },
+        },
+      })
+      y = (doc as any).lastAutoTable.finalY + 12
+    } else {
+      doc.setFont('helvetica', 'italic')
+      doc.text('No detailed findings entered.', 14, y)
+      y += 10
+    }
 
     // Pricing
     doc.setFontSize(13)
@@ -224,16 +267,38 @@ function ReportPageContent() {
 
       {/* Inspection Results */}
       <div className="max-w-5xl mx-auto px-8 py-8">
-        <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Inspection Results / Repair Overview</h2>
-        
-        <div className="prose max-w-none">
-          <p className="text-gray-700">
-            The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system.
-          </p>
-          <div className="mt-6 p-4 bg-gray-50 border rounded">
-            <p className="text-gray-500 italic">Detailed findings can be added here (or pulled from notes/line items later).</p>
+        <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">
+          Inspection Results / Repair Overview
+        </h2>
+
+        <p className="text-gray-700 mb-6">
+          The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system.
+        </p>
+
+        {findings.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="border-b bg-gray-50">
+                  <th className="text-left p-3 font-semibold">Description</th>
+                  <th className="text-left p-3 font-semibold w-32">Quantity</th>
+                  <th className="text-left p-3 font-semibold w-40">Location</th>
+                </tr>
+              </thead>
+              <tbody>
+                {findings.map((f) => (
+                  <tr key={f.id} className="border-b">
+                    <td className="p-3">{f.description}</td>
+                    <td className="p-3">{f.quantity || '—'}</td>
+                    <td className="p-3">{f.location || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+        ) : (
+          <p className="text-gray-500 italic">No detailed findings have been entered yet.</p>
+        )}
       </div>
 
       {/* Photos */}
