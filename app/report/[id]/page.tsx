@@ -255,18 +255,24 @@ function ReportPageContent() {
 // ========== PAGE 5: AERIAL N/S/E/W ==========
 doc.addPage()
 drawHeader(5)
-y = 46
+y = 50
 
 doc.setFontSize(12)
 doc.setFont('helvetica', 'bold')
 doc.text('Aerial Photos', 105, y, { align: 'center' })
-y += 10
+y += 12
+
+const imgWidth = 75
+const imgHeight = 55
+const gap = 15
+const leftX = (210 - (imgWidth * 2 + gap)) / 2   // center the pair
+const rightX = leftX + imgWidth + gap
 
 const directions = [
-  { caption: 'N', label: 'North', x: 30, y: y },
-  { caption: 'S', label: 'South', x: 110, y: y },
-  { caption: 'E', label: 'East', x: 30, y: y + 75 },
-  { caption: 'W', label: 'West', x: 110, y: y + 75 },
+  { caption: 'N', label: 'North', x: leftX,  y: y },
+  { caption: 'S', label: 'South', x: rightX, y: y },
+  { caption: 'E', label: 'East',  x: leftX,  y: y + imgHeight + 18 },
+  { caption: 'W', label: 'West',  x: rightX, y: y + imgHeight + 18 },
 ]
 
 directions.forEach(dir => {
@@ -276,18 +282,12 @@ directions.forEach(dir => {
   )
   if (photo) {
     try {
-      // Rotate 90 degrees clockwise
-      doc.addImage(photo.url, 'JPEG', dir.x, dir.y, 70, 55, undefined, 'NONE', 90)
-    } catch (e) {
-      try {
-        // Fallback if the angle parameter isn't supported
-        doc.addImage(photo.url, 'JPEG', dir.x, dir.y, 70, 55)
-      } catch (e2) {}
-    }
+      doc.addImage(photo.url, 'JPEG', dir.x, dir.y, imgWidth, imgHeight)
+    } catch (e) {}
   }
   doc.setFontSize(10)
   doc.setFont('helvetica', 'bold')
-  doc.text(dir.label, dir.x + 25, dir.y + 62, { align: 'center' })
+  doc.text(dir.label, dir.x + imgWidth / 2, dir.y + imgHeight + 6, { align: 'center' })
 })
 
 drawFooter()
