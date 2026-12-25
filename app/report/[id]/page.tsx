@@ -171,7 +171,7 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 2: QUALIFICATIONS ==========
+    // ========== PAGE 2: QUALIFICATIONS + LOGOS ==========
     doc.addPage()
     drawHeader(2)
     y = 46
@@ -197,15 +197,24 @@ function ReportPageContent() {
         y += lines.length * 5 + 2
       } else y += 4
     })
-    y += 10
+
+    y += 8
+
+    // HAAG logos (place files in public folder)
+    try { doc.addImage('/haag-1.png', 'PNG', 20, y, 45, 45) } catch (e) {}
+    try { doc.addImage('/haag-2.png', 'PNG', 75, y, 45, 45) } catch (e) {}
+    try { doc.addImage('/haag-3.png', 'PNG', 130, y, 45, 45) } catch (e) {}
+
+    y += 55
+
+    // Tile Roofing Institute logo
+    try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 50, 40) } catch (e) {}
     doc.setFontSize(9)
-    doc.setFont('helvetica', 'italic')
-    doc.text('[HAAG Certified Inspector Logos will appear here]', 14, y)
-    y += 30
-    doc.text('[Tile Roofing Institute – Certified Approved Installer logo will appear here]', 14, y)
+    doc.text('Certified - Approved Installer.', 80, y + 20)
+
     drawFooter()
 
-    // ========== PAGE 3: INSPECTION RESULTS (from page3_content) ==========
+    // ========== PAGE 3: from page3_content ==========
     doc.addPage()
     drawHeader(3)
     y = 46
@@ -213,7 +222,6 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'bold')
     doc.text('Inspection Results / Repair Overview (1)', 14, y)
     y += 10
-
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     if (quote.page3_content) {
@@ -225,7 +233,7 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 4: OPTIONS (from page4_content) ==========
+    // ========== PAGE 4: from page4_content ==========
     doc.addPage()
     drawHeader(4)
     y = 46
@@ -233,7 +241,6 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'bold')
     doc.text('OPTIONS:', 14, y)
     y += 10
-
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     if (quote.page4_content) {
@@ -245,37 +252,9 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 11: AERIAL DRONE ==========
+    // ========== PAGE 5: AERIAL N/S/E/W ==========
     doc.addPage()
-    drawHeader(11)
-    y = 46
-
-    const aerialMain = photos.find(p =>
-      (p.category || '').toLowerCase() === 'aerial' &&
-      ((p.caption || '').trim() === '#1' || (p.caption || '').trim() === '1')
-    )
-
-    doc.setFontSize(11)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Aerial Photo', 80, y)
-    y += 8
-
-    const cloudflareUrl = 'https://your-cloudflare-zoom-url-here.com' // ← update this
-    doc.setTextColor(0, 0, 255)
-    doc.setFont('helvetica', 'normal')
-    doc.textWithLink('Click on Link', 130, y - 8, { url: cloudflareUrl })
-    doc.setTextColor(0, 0, 0)
-
-    if (aerialMain) {
-      try {
-        doc.addImage(aerialMain.url, 'JPEG', 14, y, 182, 120)
-      } catch (e) {}
-    }
-    drawFooter()
-
-    // ========== PAGE 12: AERIAL N/S/E/W ==========
-    doc.addPage()
-    drawHeader(12)
+    drawHeader(5)
     y = 46
 
     doc.setFontSize(12)
@@ -292,7 +271,7 @@ function ReportPageContent() {
 
     directions.forEach(dir => {
       const photo = photos.find(p =>
-        (p.category || '').toLowerCase() === 'aerial' &&
+        (p.category || '').toLowerCase().includes('nsew') &&
         (p.caption || '').trim().toUpperCase() === dir.caption
       )
       if (photo) {
