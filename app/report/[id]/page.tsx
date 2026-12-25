@@ -252,39 +252,45 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 5: AERIAL N/S/E/W ==========
-    doc.addPage()
-    drawHeader(5)
-    y = 46
+// ========== PAGE 5: AERIAL N/S/E/W ==========
+doc.addPage()
+drawHeader(5)
+y = 46
 
-    doc.setFontSize(12)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Aerial Photos', 90, y)
-    y += 8
+doc.setFontSize(12)
+doc.setFont('helvetica', 'bold')
+doc.text('Aerial Photos', 105, y, { align: 'center' })
+y += 10
 
-    const directions = [
-      { caption: 'N', label: 'North', x: 14, y: y },
-      { caption: 'S', label: 'South', x: 110, y: y },
-      { caption: 'E', label: 'East', x: 14, y: y + 70 },
-      { caption: 'W', label: 'West', x: 110, y: y + 70 },
-    ]
+const directions = [
+  { caption: 'N', label: 'North', x: 30, y: y },
+  { caption: 'S', label: 'South', x: 110, y: y },
+  { caption: 'E', label: 'East', x: 30, y: y + 75 },
+  { caption: 'W', label: 'West', x: 110, y: y + 75 },
+]
 
-    directions.forEach(dir => {
-      const photo = photos.find(p =>
-        (p.category || '').toLowerCase().includes('nsew') &&
-        (p.caption || '').trim().toUpperCase() === dir.caption
-      )
-      if (photo) {
-        try {
-          doc.addImage(photo.url, 'JPEG', dir.x, dir.y, 80, 55)
-        } catch (e) {}
-      }
-      doc.setFontSize(10)
-      doc.setFont('helvetica', 'bold')
-      doc.text(dir.label, dir.x + 30, dir.y + 62)
-    })
+directions.forEach(dir => {
+  const photo = photos.find(p =>
+    (p.category || '').toLowerCase().includes('nsew') &&
+    (p.caption || '').trim().toUpperCase() === dir.caption
+  )
+  if (photo) {
+    try {
+      // Rotate 90 degrees clockwise
+      doc.addImage(photo.url, 'JPEG', dir.x, dir.y, 70, 55, undefined, 'NONE', 90)
+    } catch (e) {
+      try {
+        // Fallback if the angle parameter isn't supported
+        doc.addImage(photo.url, 'JPEG', dir.x, dir.y, 70, 55)
+      } catch (e2) {}
+    }
+  }
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'bold')
+  doc.text(dir.label, dir.x + 25, dir.y + 62, { align: 'center' })
+})
 
-    drawFooter()
+drawFooter()
 
     doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
   }
