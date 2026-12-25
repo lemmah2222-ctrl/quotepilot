@@ -265,7 +265,7 @@ y += 12
 const imgWidth = 75
 const imgHeight = 55
 const gap = 15
-const leftX = (210 - (imgWidth * 2 + gap)) / 2   // center the pair
+const leftX = (210 - (imgWidth * 2 + gap)) / 2
 const rightX = leftX + imgWidth + gap
 
 const directions = [
@@ -275,24 +275,59 @@ const directions = [
   { caption: 'W', label: 'West',  x: rightX, y: y + imgHeight + 18 },
 ]
 
-directions.forEach(dir => {
-  const photo = photos.find(p =>
-    (p.category || '').toLowerCase().includes('nsew') &&
-    (p.caption || '').trim().toUpperCase() === dir.caption
-  )
-  if (photo) {
-    try {
-      doc.addImage(photo.url, 'JPEG', dir.x, dir.y, imgWidth, imgHeight)
-    } catch (e) {}
+// Helper to load and orient an image correctly
+const addOrientedImage = (url: string, x: number, yPos: number, w: number, h: number) => {
+  return new Promise<void>((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')!
+      // Swap dimensions if the image is landscape but we want portrait (or vice versa)
+      const isLandscape = img.width > img.height
+      canvas.width = isLandscape ? img.height : img.width
+      canvas.height = isLandscape ? img.width : img.height
+
+      // Rotate 90° clockwise if needed
+      if (isLandscape) {
+        ctx.translate(canvas.width / 2, canvas.height / 2)
+        ctx.rotate(Math.PI / 2)
+        ctx.drawImage(img, -img.width / 2, -img.height / 2)
+      } else {
+        ctx.drawImage(img, 0, 0)
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9)
+      try {
+        doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
+      } catch (e) {}
+      resolve()
+    }
+    img.onerror = () => resolve()
+    img.src = url
+  })
+}
+
+// Sequential loading so images appear in order
+const processAerials = async () => {
+  for (const dir of directions) {
+    const photo = photos.find(p =>
+      (p.category || '').toLowerCase().includes('nsew') &&
+      (p.caption || '').trim().toUpperCase() === dir.caption
+    )
+    if (photo) {
+      await addOrientedImage(photo.url, dir.x, dir.y, imgWidth, imgHeight)
+    }
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    doc.text(dir.label, dir.x + imgWidth / 2, dir.y + imgHeight + 6, { align: 'center' })
   }
-  doc.setFontSize(10)
-  doc.setFont('helvetica', 'bold')
-  doc.text(dir.label, dir.x + imgWidth / 2, dir.y + imgHeight + 6, { align: 'center' })
-})
+  drawFooter()
+  doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+}
 
-drawFooter()
-
-    doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+processAerials()
+return // prevent the normal save from running twice
   }
 
   if (loading) return <div className="p-8">Loading report...</div>
