@@ -106,6 +106,13 @@ function ReportPageContent() {
 
   const customer = quote ? getCustomer(quote.customers) : null
 
+  const aerialPhotos = {
+    N: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'N'),
+    S: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'S'),
+    E: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'E'),
+    W: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'W'),
+  }
+
   function downloadReportPDF() {
     if (!quote || !customer) return
 
@@ -113,26 +120,21 @@ function ReportPageContent() {
 
     const drawHeader = (pageNumber?: number) => {
       try { doc.addImage('/logo.png', 'PNG', 14, 8, 40, 12) } catch (e) {}
-
       doc.setFontSize(8)
       doc.setFont('helvetica', 'normal')
       doc.text('269 7th Street S.W.', 14, 24)
       doc.text('Medicine Hat, AB T1A 4K2', 14, 28)
-
       doc.setFontSize(14)
       doc.setFont('helvetica', 'bold')
       doc.text('Roof Inspection Report', 110, 18)
-
       doc.setFontSize(8)
       doc.setFont('helvetica', 'normal')
       doc.text('Tel: 403-952-1173', 140, 24)
       doc.text('Email: certiroofs@shaw.ca', 140, 28)
-
       if (pageNumber) {
         doc.setFontSize(9)
         doc.text(String(pageNumber), 190, 12)
       }
-
       doc.setDrawColor(185, 28, 28)
       doc.setLineWidth(0.6)
       doc.line(14, 34, 196, 34)
@@ -144,7 +146,7 @@ function ReportPageContent() {
       doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
     }
 
-    // ========== PAGE 1: COVER ==========
+    // PAGE 1
     drawHeader(1)
     let y = 42
     doc.setFontSize(10)
@@ -166,13 +168,12 @@ function ReportPageContent() {
     const coverPhoto = photos.find(p =>
       (p.category || '').toLowerCase() === 'house' && (p.caption || '').trim() === '1'
     ) || photos[0]
-
     if (coverPhoto) {
       try { doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110) } catch (e) {}
     }
     drawFooter()
 
-    // ========== PAGE 2: QUALIFICATIONS + LOGOS ==========
+    // PAGE 2
     doc.addPage()
     drawHeader(2)
     y = 46
@@ -198,22 +199,17 @@ function ReportPageContent() {
         y += lines.length * 5 + 2
       } else y += 4
     })
-
     y += 8
-
     try { doc.addImage('/haag-1.png', 'PNG', 20, y, 45, 45) } catch (e) {}
     try { doc.addImage('/haag-2.png', 'PNG', 75, y, 45, 45) } catch (e) {}
     try { doc.addImage('/haag-3.png', 'PNG', 130, y, 45, 45) } catch (e) {}
-
     y += 55
-
     try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 50, 40) } catch (e) {}
     doc.setFontSize(9)
     doc.text('Certified - Approved Installer.', 80, y + 20)
-
     drawFooter()
 
-    // ========== PAGE 3 ==========
+    // PAGE 3
     doc.addPage()
     drawHeader(3)
     y = 46
@@ -232,7 +228,7 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 4 ==========
+    // PAGE 4
     doc.addPage()
     drawHeader(4)
     y = 46
@@ -251,11 +247,10 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 5: AERIAL ==========
+    // PAGE 5 Aerial
     doc.addPage()
     drawHeader(5)
     let startY = 50
-
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
     doc.text('Aerial Photos', 105, startY, { align: 'center' })
@@ -263,7 +258,6 @@ function ReportPageContent() {
 
     const maxWidth = 75
     const maxHeight = 55
-
     const directions = [
       { caption: 'N', label: 'North' },
       { caption: 'S', label: 'South' },
@@ -278,9 +272,7 @@ function ReportPageContent() {
         img.onload = () => {
           const canvas = document.createElement('canvas')
           const ctx = canvas.getContext('2d')!
-
           const needsRotation = img.width > img.height
-
           if (needsRotation) {
             canvas.width = img.height
             canvas.height = img.width
@@ -292,17 +284,12 @@ function ReportPageContent() {
             canvas.height = img.height
             ctx.drawImage(img, 0, 0)
           }
-
           const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-
           const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
           const w = canvas.width * ratio
           const h = canvas.height * ratio
           const x = centerX - w / 2
-
-          try {
-            doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
-          } catch (e) {}
+          try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
           resolve(h)
         }
         img.onerror = () => resolve(0)
@@ -312,12 +299,11 @@ function ReportPageContent() {
 
     const processAerials = async () => {
       const positions = [
-        { x: 55,  y: startY },
+        { x: 55, y: startY },
         { x: 155, y: startY },
-        { x: 55,  y: startY + 72 },
+        { x: 55, y: startY + 72 },
         { x: 155, y: startY + 72 },
       ]
-
       for (let i = 0; i < directions.length; i++) {
         const dir = directions[i]
         const pos = positions[i]
@@ -325,21 +311,15 @@ function ReportPageContent() {
           (p.category || '').toLowerCase().includes('nsew') &&
           (p.caption || '').trim().toUpperCase() === dir.caption
         )
-
         let usedHeight = maxHeight
-        if (photo) {
-          usedHeight = await addCorrectedImage(photo.url, pos.x, pos.y)
-        }
-
+        if (photo) usedHeight = await addCorrectedImage(photo.url, pos.x, pos.y)
         doc.setFontSize(10)
         doc.setFont('helvetica', 'bold')
         doc.text(dir.label, pos.x, pos.y + (usedHeight || maxHeight) + 6, { align: 'center' })
       }
-
       drawFooter()
       doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
     }
-
     processAerials()
   }
 
@@ -348,30 +328,15 @@ function ReportPageContent() {
 
   return (
     <div className="bg-white min-h-screen">
-      {/* Lightbox */}
       {lightboxUrl && (
-        <div
-          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-          onClick={() => setLightboxUrl(null)}
-        >
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setLightboxUrl(null)}>
           <div className="relative max-w-5xl max-h-[90vh]">
-            <img
-              src={lightboxUrl}
-              alt="Full size"
-              className="max-w-full max-h-[90vh] object-contain rounded"
-              onClick={(e) => e.stopPropagation()}
-            />
-            <button
-              onClick={() => setLightboxUrl(null)}
-              className="absolute -top-3 -right-3 bg-white text-black rounded-full w-8 h-8 flex items-center justify-center font-bold shadow"
-            >
-              ×
-            </button>
+            <img src={lightboxUrl} alt="Full size" className="max-w-full max-h-[90vh] object-contain rounded" onClick={(e) => e.stopPropagation()} />
+            <button onClick={() => setLightboxUrl(null)} className="absolute -top-3 -right-3 bg-white text-black rounded-full w-8 h-8 flex items-center justify-center font-bold shadow">×</button>
           </div>
         </div>
       )}
 
-      {/* Header */}
       <div className="border-b-4 border-red-700">
         <div className="max-w-5xl mx-auto px-8 py-6 flex justify-between items-start">
           <div>
@@ -390,7 +355,6 @@ function ReportPageContent() {
         </div>
       </div>
 
-      {/* Project Info */}
       <div className="max-w-5xl mx-auto px-8 py-6 grid grid-cols-2 gap-8 text-sm">
         <div className="space-y-1">
           <p><span className="font-medium">Date:</span> {new Date(quote.created_at).toLocaleDateString()}</p>
@@ -407,24 +371,16 @@ function ReportPageContent() {
 
       <div className="max-w-5xl mx-auto px-8 flex justify-between items-center">
         <Link href={`/quotes/${id}`} className="text-blue-600 hover:underline text-sm">← Back to Quote</Link>
-        <button
-          onClick={downloadReportPDF}
-          className="bg-gray-800 text-white px-5 py-2 rounded hover:bg-gray-900 text-sm"
-        >
+        <button onClick={downloadReportPDF} className="bg-gray-800 text-white px-5 py-2 rounded hover:bg-gray-900 text-sm">
           Download Report PDF
         </button>
       </div>
 
-      {/* Inspection Results */}
       <div className="max-w-5xl mx-auto px-8 py-8">
-        <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">
-          Inspection Results / Repair Overview
-        </h2>
-
+        <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Inspection Results / Repair Overview</h2>
         <p className="text-gray-700 mb-6">
           The following deficiencies were observed during the roof inspection. The recommended repairs are intended to address current deficiencies and help extend the service life of the roofing system.
         </p>
-
         {findings.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
@@ -451,7 +407,31 @@ function ReportPageContent() {
         )}
       </div>
 
-      {/* Photos */}
+      {/* Aerial Photos Section */}
+      {(aerialPhotos.N || aerialPhotos.S || aerialPhotos.E || aerialPhotos.W) && (
+        <div className="max-w-5xl mx-auto px-8 pb-12">
+          <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Aerial Photos</h2>
+          <div className="grid grid-cols-2 gap-6">
+            {(['N', 'S', 'E', 'W'] as const).map((dir) => {
+              const photo = aerialPhotos[dir]
+              const label = { N: 'North', S: 'South', E: 'East', W: 'West' }[dir]
+              return photo ? (
+                <div key={dir} className="text-center">
+                  <img
+                    src={photo.url}
+                    alt={label}
+                    className="w-full h-64 object-cover rounded border cursor-pointer"
+                    onClick={() => setLightboxUrl(photo.url)}
+                  />
+                  <p className="mt-2 font-medium">{label}</p>
+                </div>
+              ) : null
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Other Photos */}
       {photos.length > 0 && (
         <div className="max-w-5xl mx-auto px-8 pb-12">
           <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Photos</h2>
@@ -461,11 +441,11 @@ function ReportPageContent() {
                 <h3 className="text-xl font-semibold mb-4 capitalize">{category}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {categoryPhotos.map((photo) => (
-                    <div key={photo.name} className="border rounded overflow-hidden cursor-pointer">
+                    <div key={photo.name} className="border rounded overflow-hidden">
                       <img
                         src={photo.url}
                         alt={photo.caption || ''}
-                        className="w-full h-72 object-cover"
+                        className="w-full h-72 object-cover cursor-pointer"
                         onClick={() => setLightboxUrl(photo.url)}
                       />
                       {photo.caption && (
@@ -480,7 +460,6 @@ function ReportPageContent() {
         </div>
       )}
 
-      {/* Pricing Summary */}
       <div className="max-w-5xl mx-auto px-8 pb-12">
         <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Pricing</h2>
         <div className="text-right space-y-1 text-lg">
