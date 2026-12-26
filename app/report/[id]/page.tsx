@@ -247,80 +247,97 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // PAGE 5 Aerial
-    doc.addPage()
-    drawHeader(5)
-    let startY = 50
-    doc.setFontSize(12)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Aerial Photos', 105, startY, { align: 'center' })
-    startY += 12
+// ========== PAGE 5: AERIAL ==========
+doc.addPage()
+drawHeader(5)
+let startY = 50
+doc.setFontSize(12)
+doc.setFont('helvetica', 'bold')
+doc.text('Aerial Photos', 105, startY, { align: 'center' })
+startY += 12
 
-    const maxWidth = 75
-    const maxHeight = 55
-    const directions = [
-      { caption: 'N', label: 'North' },
-      { caption: 'S', label: 'South' },
-      { caption: 'E', label: 'East' },
-      { caption: 'W', label: 'West' },
-    ]
+const maxWidth = 75
+const maxHeight = 55
+const directions = [
+  { caption: 'N', label: 'North' },
+  { caption: 'S', label: 'South' },
+  { caption: 'E', label: 'East' },
+  { caption: 'W', label: 'West' },
+]
 
-    const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<number> => {
-      return new Promise((resolve) => {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.onload = () => {
-          const canvas = document.createElement('canvas')
-          const ctx = canvas.getContext('2d')!
-          const needsRotation = img.width > img.height
-          if (needsRotation) {
-            canvas.width = img.height
-            canvas.height = img.width
-            ctx.translate(canvas.width / 2, canvas.height / 2)
-            ctx.rotate(Math.PI / 2)
-            ctx.drawImage(img, -img.width / 2, -img.height / 2)
-          } else {
-            canvas.width = img.width
-            canvas.height = img.height
-            ctx.drawImage(img, 0, 0)
-          }
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-          const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
-          const w = canvas.width * ratio
-          const h = canvas.height * ratio
-          const x = centerX - w / 2
-          try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
-          resolve(h)
-        }
-        img.onerror = () => resolve(0)
-        img.src = url
-      })
-    }
-
-    const processAerials = async () => {
-      const positions = [
-        { x: 55, y: startY },
-        { x: 155, y: startY },
-        { x: 55, y: startY + 72 },
-        { x: 155, y: startY + 72 },
-      ]
-      for (let i = 0; i < directions.length; i++) {
-        const dir = directions[i]
-        const pos = positions[i]
-        const photo = photos.find(p =>
-          (p.category || '').toLowerCase().includes('nsew') &&
-          (p.caption || '').trim().toUpperCase() === dir.caption
-        )
-        let usedHeight = maxHeight
-        if (photo) usedHeight = await addCorrectedImage(photo.url, pos.x, pos.y)
-        doc.setFontSize(10)
-        doc.setFont('helvetica', 'bold')
-        doc.text(dir.label, pos.x, pos.y + (usedHeight || maxHeight) + 6, { align: 'center' })
+const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<{ h: number; x: number; w: number }> => {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')!
+      const needsRotation = img.width > img.height
+      if (needsRotation) {
+        canvas.width = img.height
+        canvas.height = img.width
+        ctx.translate(canvas.width / 2, canvas.height / 2)
+        ctx.rotate(Math.PI / 2)
+        ctx.drawImage(img, -img.width / 2, -img.height / 2)
+      } else {
+        canvas.width = img.width
+        canvas.height = img.height
+        ctx.drawImage(img, 0, 0)
       }
-      drawFooter()
-      doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+      const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
+      const w = canvas.width * ratio
+      const h = canvas.height * ratio
+      const x = centerX - w / 2
+      try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
+      resolve({ h, x, w })
     }
-    processAerials()
+    img.onerror = () => resolve({ h: 0, x: centerX, w: 0 })
+    img.src = url
+  })
+}
+
+const processAerials = async () => {
+  const positions = [
+    { x: 55, y: startY },
+    { x: 155, y: startY },
+    { x: 55, y: startY + 72 },
+    { x: 155, y: startY + 72 },
+  ]
+
+  for (let i = 0; i < directions.length; i++) {
+    const dir = directions[i]
+    const pos = positions[i]
+    const photo = photos.find(p =>
+      (p.category || '').toLowerCase().includes('nsew') &&
+      (p.caption || '').trim().toUpperCase() === dir.caption
+    )
+
+    let usedHeight = maxHeight
+    let imgX = pos.x
+    let imgW = maxWidth
+
+    if (photo) {
+      const result = await addCorrectedImage(photo.url, pos.x, pos.y)
+      usedHeight = result.h || maxHeight
+      imgX = result.x
+      imgW = result.w
+
+      // Make the image clickable – opens full-size image in browser
+      doc.link(imgX, pos.y, imgW, usedHeight, { url: photo.url })
+    }
+
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    doc.text(dir.label, pos.x, pos.y + usedHeight + 6, { align: 'center' })
+  }
+
+  drawFooter()
+  doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+}
+
+processAerials()
+return
   }
 
   if (loading) return <div className="p-8">Loading report...</div>
