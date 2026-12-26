@@ -247,97 +247,94 @@ function ReportPageContent() {
     }
     drawFooter()
 
-// ========== PAGE 5: AERIAL ==========
-doc.addPage()
-drawHeader(5)
-let startY = 50
-doc.setFontSize(12)
-doc.setFont('helvetica', 'bold')
-doc.text('Aerial Photos', 105, startY, { align: 'center' })
-startY += 12
-
-const maxWidth = 75
-const maxHeight = 55
-const directions = [
-  { caption: 'N', label: 'North' },
-  { caption: 'S', label: 'South' },
-  { caption: 'E', label: 'East' },
-  { caption: 'W', label: 'West' },
-]
-
-const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<{ h: number; x: number; w: number }> => {
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const canvas = document.createElement('canvas')
-      const ctx = canvas.getContext('2d')!
-      const needsRotation = img.width > img.height
-      if (needsRotation) {
-        canvas.width = img.height
-        canvas.height = img.width
-        ctx.translate(canvas.width / 2, canvas.height / 2)
-        ctx.rotate(Math.PI / 2)
-        ctx.drawImage(img, -img.width / 2, -img.height / 2)
-      } else {
-        canvas.width = img.width
-        canvas.height = img.height
-        ctx.drawImage(img, 0, 0)
-      }
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-      const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
-      const w = canvas.width * ratio
-      const h = canvas.height * ratio
-      const x = centerX - w / 2
-      try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
-      resolve({ h, x, w })
-    }
-    img.onerror = () => resolve({ h: 0, x: centerX, w: 0 })
-    img.src = url
-  })
-}
-
-const processAerials = async () => {
-  const positions = [
-    { x: 55, y: startY },
-    { x: 155, y: startY },
-    { x: 55, y: startY + 72 },
-    { x: 155, y: startY + 72 },
-  ]
-
-  for (let i = 0; i < directions.length; i++) {
-    const dir = directions[i]
-    const pos = positions[i]
-    const photo = photos.find(p =>
-      (p.category || '').toLowerCase().includes('nsew') &&
-      (p.caption || '').trim().toUpperCase() === dir.caption
-    )
-
-    let usedHeight = maxHeight
-    let imgX = pos.x
-    let imgW = maxWidth
-
-    if (photo) {
-      const result = await addCorrectedImage(photo.url, pos.x, pos.y)
-      usedHeight = result.h || maxHeight
-      imgX = result.x
-      imgW = result.w
-
-      // Make the image clickable – opens full-size image in browser
-      doc.link(imgX, pos.y, imgW, usedHeight, { url: photo.url })
-    }
-
-    doc.setFontSize(10)
+    // PAGE 5 Aerial with clickable links
+    doc.addPage()
+    drawHeader(5)
+    let startY = 50
+    doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
-    doc.text(dir.label, pos.x, pos.y + usedHeight + 6, { align: 'center' })
-  }
+    doc.text('Aerial Photos', 105, startY, { align: 'center' })
+    startY += 12
 
-  drawFooter()
-  doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
-}
+    const maxWidth = 75
+    const maxHeight = 55
+    const directions = [
+      { caption: 'N', label: 'North' },
+      { caption: 'S', label: 'South' },
+      { caption: 'E', label: 'East' },
+      { caption: 'W', label: 'West' },
+    ]
 
-processAerials()
-return
+    const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<{ h: number; x: number; w: number }> => {
+      return new Promise((resolve) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload = () => {
+          const canvas = document.createElement('canvas')
+          const ctx = canvas.getContext('2d')!
+          const needsRotation = img.width > img.height
+          if (needsRotation) {
+            canvas.width = img.height
+            canvas.height = img.width
+            ctx.translate(canvas.width / 2, canvas.height / 2)
+            ctx.rotate(Math.PI / 2)
+            ctx.drawImage(img, -img.width / 2, -img.height / 2)
+          } else {
+            canvas.width = img.width
+            canvas.height = img.height
+            ctx.drawImage(img, 0, 0)
+          }
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+          const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
+          const w = canvas.width * ratio
+          const h = canvas.height * ratio
+          const x = centerX - w / 2
+          try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
+          resolve({ h, x, w })
+        }
+        img.onerror = () => resolve({ h: 0, x: centerX, w: 0 })
+        img.src = url
+      })
+    }
+
+    const processAerials = async () => {
+      const positions = [
+        { x: 55, y: startY },
+        { x: 155, y: startY },
+        { x: 55, y: startY + 72 },
+        { x: 155, y: startY + 72 },
+      ]
+
+      for (let i = 0; i < directions.length; i++) {
+        const dir = directions[i]
+        const pos = positions[i]
+        const photo = photos.find(p =>
+          (p.category || '').toLowerCase().includes('nsew') &&
+          (p.caption || '').trim().toUpperCase() === dir.caption
+        )
+
+        let usedHeight = maxHeight
+        let imgX = pos.x
+        let imgW = maxWidth
+
+        if (photo) {
+          const result = await addCorrectedImage(photo.url, pos.x, pos.y)
+          usedHeight = result.h || maxHeight
+          imgX = result.x
+          imgW = result.w
+          doc.link(imgX, pos.y, imgW, usedHeight, { url: photo.url })
+        }
+
+        doc.setFontSize(10)
+        doc.setFont('helvetica', 'bold')
+        doc.text(dir.label, pos.x, pos.y + usedHeight + 6, { align: 'center' })
+      }
+
+      drawFooter()
+      doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+    }
+
+    processAerials()
   }
 
   if (loading) return <div className="p-8">Loading report...</div>
@@ -386,11 +383,25 @@ return
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-8 flex justify-between items-center">
+      <div className="max-w-5xl mx-auto px-8 flex justify-between items-center gap-3">
         <Link href={`/quotes/${id}`} className="text-blue-600 hover:underline text-sm">← Back to Quote</Link>
-        <button onClick={downloadReportPDF} className="bg-gray-800 text-white px-5 py-2 rounded hover:bg-gray-900 text-sm">
-          Download Report PDF
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(window.location.href)
+              alert('Report link copied!')
+            }}
+            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm"
+          >
+            Copy Report Link
+          </button>
+          <button
+            onClick={downloadReportPDF}
+            className="bg-gray-800 text-white px-5 py-2 rounded hover:bg-gray-900 text-sm"
+          >
+            Download Report PDF
+          </button>
+        </div>
       </div>
 
       <div className="max-w-5xl mx-auto px-8 py-8">
@@ -424,7 +435,6 @@ return
         )}
       </div>
 
-      {/* Aerial Photos Section */}
       {(aerialPhotos.N || aerialPhotos.S || aerialPhotos.E || aerialPhotos.W) && (
         <div className="max-w-5xl mx-auto px-8 pb-12">
           <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Aerial Photos</h2>
@@ -448,7 +458,6 @@ return
         </div>
       )}
 
-      {/* Other Photos */}
       {photos.length > 0 && (
         <div className="max-w-5xl mx-auto px-8 pb-12">
           <h2 className="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">Photos</h2>
