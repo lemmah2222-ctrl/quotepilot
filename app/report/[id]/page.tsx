@@ -262,7 +262,7 @@ doc.setFont('helvetica', 'bold')
 doc.text('Aerial Photos', 105, startY, { align: 'center' })
 startY += 12
 
-const maxWidth = 80
+const maxWidth = 75
 const maxHeight = 55
 
 const directions = [
@@ -272,18 +272,38 @@ const directions = [
   { caption: 'W', label: 'West' },
 ]
 
-const addImagePreservingAspect = (url: string, centerX: number, yPos: number): Promise<number> => {
+const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<number> => {
   return new Promise((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
-      const ratio = Math.min(maxWidth / img.width, maxHeight / img.height)
-      const w = img.width * ratio
-      const h = img.height * ratio
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')!
+
+      // If the image is wider than it is tall, rotate it 90° clockwise
+      const needsRotation = img.width > img.height
+
+      if (needsRotation) {
+        canvas.width = img.height
+        canvas.height = img.width
+        ctx.translate(canvas.width / 2, canvas.height / 2)
+        ctx.rotate(Math.PI / 2)
+        ctx.drawImage(img, -img.width / 2, -img.height / 2)
+      } else {
+        canvas.width = img.width
+        canvas.height = img.height
+        ctx.drawImage(img, 0, 0)
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+
+      const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
+      const w = canvas.width * ratio
+      const h = canvas.height * ratio
       const x = centerX - w / 2
 
       try {
-        doc.addImage(url, 'JPEG', x, yPos, w, h)
+        doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
       } catch (e) {}
       resolve(h)
     }
@@ -296,8 +316,8 @@ const processAerials = async () => {
   const positions = [
     { x: 55,  y: startY },
     { x: 155, y: startY },
-    { x: 55,  y: startY + 70 },
-    { x: 155, y: startY + 70 },
+    { x: 55,  y: startY + 72 },
+    { x: 155, y: startY + 72 },
   ]
 
   for (let i = 0; i < directions.length; i++) {
@@ -310,7 +330,7 @@ const processAerials = async () => {
 
     let usedHeight = maxHeight
     if (photo) {
-      usedHeight = await addImagePreservingAspect(photo.url, pos.x, pos.y)
+      usedHeight = await addCorrectedImage(photo.url, pos.x, pos.y)
     }
 
     doc.setFontSize(10)
