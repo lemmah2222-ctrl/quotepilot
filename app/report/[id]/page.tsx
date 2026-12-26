@@ -255,79 +255,75 @@ function ReportPageContent() {
 // ========== PAGE 5: AERIAL N/S/E/W ==========
 doc.addPage()
 drawHeader(5)
-y = 50
+let startY = 50
 
 doc.setFontSize(12)
 doc.setFont('helvetica', 'bold')
-doc.text('Aerial Photos', 105, y, { align: 'center' })
-y += 12
+doc.text('Aerial Photos', 105, startY, { align: 'center' })
+startY += 12
 
-const imgWidth = 75
-const imgHeight = 55
-const gap = 15
-const leftX = (210 - (imgWidth * 2 + gap)) / 2
-const rightX = leftX + imgWidth + gap
+const maxWidth = 80
+const maxHeight = 55
 
 const directions = [
-  { caption: 'N', label: 'North', x: leftX,  y: y },
-  { caption: 'S', label: 'South', x: rightX, y: y },
-  { caption: 'E', label: 'East',  x: leftX,  y: y + imgHeight + 18 },
-  { caption: 'W', label: 'West',  x: rightX, y: y + imgHeight + 18 },
+  { caption: 'N', label: 'North' },
+  { caption: 'S', label: 'South' },
+  { caption: 'E', label: 'East' },
+  { caption: 'W', label: 'West' },
 ]
 
-// Helper to load and orient an image correctly
-const addOrientedImage = (url: string, x: number, yPos: number, w: number, h: number) => {
-  return new Promise<void>((resolve) => {
+const addImagePreservingAspect = (url: string, centerX: number, yPos: number): Promise<number> => {
+  return new Promise((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
-      const canvas = document.createElement('canvas')
-      const ctx = canvas.getContext('2d')!
-      // Swap dimensions if the image is landscape but we want portrait (or vice versa)
-      const isLandscape = img.width > img.height
-      canvas.width = isLandscape ? img.height : img.width
-      canvas.height = isLandscape ? img.width : img.height
+      const ratio = Math.min(maxWidth / img.width, maxHeight / img.height)
+      const w = img.width * ratio
+      const h = img.height * ratio
+      const x = centerX - w / 2
 
-      // Rotate 90° clockwise if needed
-      if (isLandscape) {
-        ctx.translate(canvas.width / 2, canvas.height / 2)
-        ctx.rotate(Math.PI / 2)
-        ctx.drawImage(img, -img.width / 2, -img.height / 2)
-      } else {
-        ctx.drawImage(img, 0, 0)
-      }
-
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9)
       try {
-        doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
+        doc.addImage(url, 'JPEG', x, yPos, w, h)
       } catch (e) {}
-      resolve()
+      resolve(h)
     }
-    img.onerror = () => resolve()
+    img.onerror = () => resolve(0)
     img.src = url
   })
 }
 
-// Sequential loading so images appear in order
 const processAerials = async () => {
-  for (const dir of directions) {
+  const positions = [
+    { x: 55,  y: startY },
+    { x: 155, y: startY },
+    { x: 55,  y: startY + 70 },
+    { x: 155, y: startY + 70 },
+  ]
+
+  for (let i = 0; i < directions.length; i++) {
+    const dir = directions[i]
+    const pos = positions[i]
     const photo = photos.find(p =>
       (p.category || '').toLowerCase().includes('nsew') &&
       (p.caption || '').trim().toUpperCase() === dir.caption
     )
+
+    let usedHeight = maxHeight
     if (photo) {
-      await addOrientedImage(photo.url, dir.x, dir.y, imgWidth, imgHeight)
+      usedHeight = await addImagePreservingAspect(photo.url, pos.x, pos.y)
     }
+
     doc.setFontSize(10)
     doc.setFont('helvetica', 'bold')
-    doc.text(dir.label, dir.x + imgWidth / 2, dir.y + imgHeight + 6, { align: 'center' })
+    doc.text(dir.label, pos.x, pos.y + (usedHeight || maxHeight) + 6, { align: 'center' })
   }
+
   drawFooter()
   doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
 }
 
 processAerials()
-return // prevent the normal save from running twice
+return
   }
 
   if (loading) return <div className="p-8">Loading report...</div>
