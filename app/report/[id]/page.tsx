@@ -49,6 +49,7 @@ function ReportPageContent() {
   const [photos, setPhotos] = useState<Photo[]>([])
   const [findings, setFindings] = useState<Finding[]>([])
   const [loading, setLoading] = useState(true)
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -200,21 +201,19 @@ function ReportPageContent() {
 
     y += 8
 
-    // HAAG logos (place files in public folder)
     try { doc.addImage('/haag-1.png', 'PNG', 20, y, 45, 45) } catch (e) {}
     try { doc.addImage('/haag-2.png', 'PNG', 75, y, 45, 45) } catch (e) {}
     try { doc.addImage('/haag-3.png', 'PNG', 130, y, 45, 45) } catch (e) {}
 
     y += 55
 
-    // Tile Roofing Institute logo
     try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 50, 40) } catch (e) {}
     doc.setFontSize(9)
     doc.text('Certified - Approved Installer.', 80, y + 20)
 
     drawFooter()
 
-    // ========== PAGE 3: from page3_content ==========
+    // ========== PAGE 3 ==========
     doc.addPage()
     drawHeader(3)
     y = 46
@@ -233,7 +232,7 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // ========== PAGE 4: from page4_content ==========
+    // ========== PAGE 4 ==========
     doc.addPage()
     drawHeader(4)
     y = 46
@@ -252,98 +251,96 @@ function ReportPageContent() {
     }
     drawFooter()
 
-// ========== PAGE 5: AERIAL N/S/E/W ==========
-doc.addPage()
-drawHeader(5)
-let startY = 50
+    // ========== PAGE 5: AERIAL ==========
+    doc.addPage()
+    drawHeader(5)
+    let startY = 50
 
-doc.setFontSize(12)
-doc.setFont('helvetica', 'bold')
-doc.text('Aerial Photos', 105, startY, { align: 'center' })
-startY += 12
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Aerial Photos', 105, startY, { align: 'center' })
+    startY += 12
 
-const maxWidth = 75
-const maxHeight = 55
+    const maxWidth = 75
+    const maxHeight = 55
 
-const directions = [
-  { caption: 'N', label: 'North' },
-  { caption: 'S', label: 'South' },
-  { caption: 'E', label: 'East' },
-  { caption: 'W', label: 'West' },
-]
+    const directions = [
+      { caption: 'N', label: 'North' },
+      { caption: 'S', label: 'South' },
+      { caption: 'E', label: 'East' },
+      { caption: 'W', label: 'West' },
+    ]
 
-const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<number> => {
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const canvas = document.createElement('canvas')
-      const ctx = canvas.getContext('2d')!
+    const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<number> => {
+      return new Promise((resolve) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload = () => {
+          const canvas = document.createElement('canvas')
+          const ctx = canvas.getContext('2d')!
 
-      // If the image is wider than it is tall, rotate it 90° clockwise
-      const needsRotation = img.width > img.height
+          const needsRotation = img.width > img.height
 
-      if (needsRotation) {
-        canvas.width = img.height
-        canvas.height = img.width
-        ctx.translate(canvas.width / 2, canvas.height / 2)
-        ctx.rotate(Math.PI / 2)
-        ctx.drawImage(img, -img.width / 2, -img.height / 2)
-      } else {
-        canvas.width = img.width
-        canvas.height = img.height
-        ctx.drawImage(img, 0, 0)
+          if (needsRotation) {
+            canvas.width = img.height
+            canvas.height = img.width
+            ctx.translate(canvas.width / 2, canvas.height / 2)
+            ctx.rotate(Math.PI / 2)
+            ctx.drawImage(img, -img.width / 2, -img.height / 2)
+          } else {
+            canvas.width = img.width
+            canvas.height = img.height
+            ctx.drawImage(img, 0, 0)
+          }
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+
+          const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
+          const w = canvas.width * ratio
+          const h = canvas.height * ratio
+          const x = centerX - w / 2
+
+          try {
+            doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
+          } catch (e) {}
+          resolve(h)
+        }
+        img.onerror = () => resolve(0)
+        img.src = url
+      })
+    }
+
+    const processAerials = async () => {
+      const positions = [
+        { x: 55,  y: startY },
+        { x: 155, y: startY },
+        { x: 55,  y: startY + 72 },
+        { x: 155, y: startY + 72 },
+      ]
+
+      for (let i = 0; i < directions.length; i++) {
+        const dir = directions[i]
+        const pos = positions[i]
+        const photo = photos.find(p =>
+          (p.category || '').toLowerCase().includes('nsew') &&
+          (p.caption || '').trim().toUpperCase() === dir.caption
+        )
+
+        let usedHeight = maxHeight
+        if (photo) {
+          usedHeight = await addCorrectedImage(photo.url, pos.x, pos.y)
+        }
+
+        doc.setFontSize(10)
+        doc.setFont('helvetica', 'bold')
+        doc.text(dir.label, pos.x, pos.y + (usedHeight || maxHeight) + 6, { align: 'center' })
       }
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-
-      const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
-      const w = canvas.width * ratio
-      const h = canvas.height * ratio
-      const x = centerX - w / 2
-
-      try {
-        doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
-      } catch (e) {}
-      resolve(h)
-    }
-    img.onerror = () => resolve(0)
-    img.src = url
-  })
-}
-
-const processAerials = async () => {
-  const positions = [
-    { x: 55,  y: startY },
-    { x: 155, y: startY },
-    { x: 55,  y: startY + 72 },
-    { x: 155, y: startY + 72 },
-  ]
-
-  for (let i = 0; i < directions.length; i++) {
-    const dir = directions[i]
-    const pos = positions[i]
-    const photo = photos.find(p =>
-      (p.category || '').toLowerCase().includes('nsew') &&
-      (p.caption || '').trim().toUpperCase() === dir.caption
-    )
-
-    let usedHeight = maxHeight
-    if (photo) {
-      usedHeight = await addCorrectedImage(photo.url, pos.x, pos.y)
+      drawFooter()
+      doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
     }
 
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'bold')
-    doc.text(dir.label, pos.x, pos.y + (usedHeight || maxHeight) + 6, { align: 'center' })
-  }
-
-  drawFooter()
-  doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
-}
-
-processAerials()
-return
+    processAerials()
   }
 
   if (loading) return <div className="p-8">Loading report...</div>
@@ -351,6 +348,29 @@ return
 
   return (
     <div className="bg-white min-h-screen">
+      {/* Lightbox */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <div className="relative max-w-5xl max-h-[90vh]">
+            <img
+              src={lightboxUrl}
+              alt="Full size"
+              className="max-w-full max-h-[90vh] object-contain rounded"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <button
+              onClick={() => setLightboxUrl(null)}
+              className="absolute -top-3 -right-3 bg-white text-black rounded-full w-8 h-8 flex items-center justify-center font-bold shadow"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="border-b-4 border-red-700">
         <div className="max-w-5xl mx-auto px-8 py-6 flex justify-between items-start">
@@ -441,8 +461,13 @@ return
                 <h3 className="text-xl font-semibold mb-4 capitalize">{category}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {categoryPhotos.map((photo) => (
-                    <div key={photo.name} className="border rounded overflow-hidden">
-                      <img src={photo.url} alt={photo.caption || ''} className="w-full h-72 object-cover" />
+                    <div key={photo.name} className="border rounded overflow-hidden cursor-pointer">
+                      <img
+                        src={photo.url}
+                        alt={photo.caption || ''}
+                        className="w-full h-72 object-cover"
+                        onClick={() => setLightboxUrl(photo.url)}
+                      />
                       {photo.caption && (
                         <div className="p-3 text-sm bg-gray-50 border-t">{photo.caption}</div>
                       )}
