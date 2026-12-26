@@ -113,229 +113,282 @@ function ReportPageContent() {
     W: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'W'),
   }
 
-  function downloadReportPDF() {
-    if (!quote || !customer) return
+function downloadReportPDF() {
+  if (!quote || !customer) return
 
-    const doc = new jsPDF()
+  const doc = new jsPDF()
 
-    const drawHeader = (pageNumber?: number) => {
-      try { doc.addImage('/logo.png', 'PNG', 14, 8, 40, 12) } catch (e) {}
-      doc.setFontSize(8)
-      doc.setFont('helvetica', 'normal')
-      doc.text('269 7th Street S.W.', 14, 24)
-      doc.text('Medicine Hat, AB T1A 4K2', 14, 28)
-      doc.setFontSize(14)
-      doc.setFont('helvetica', 'bold')
-      doc.text('Roof Inspection Report', 110, 18)
-      doc.setFontSize(8)
-      doc.setFont('helvetica', 'normal')
-      doc.text('Tel: 403-952-1173', 140, 24)
-      doc.text('Email: certiroofs@shaw.ca', 140, 28)
-      if (pageNumber) {
-        doc.setFontSize(9)
-        doc.text(String(pageNumber), 190, 12)
-      }
-      doc.setDrawColor(185, 28, 28)
-      doc.setLineWidth(0.6)
-      doc.line(14, 34, 196, 34)
-    }
-
-    const drawFooter = () => {
-      doc.setFontSize(7)
-      doc.setFont('helvetica', 'italic')
-      doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
-    }
-
-    // PAGE 1
-    drawHeader(1)
-    let y = 42
-    doc.setFontSize(10)
+  const drawHeader = (pageNumber?: number) => {
+    try { doc.addImage('/logo.png', 'PNG', 14, 8, 40, 12) } catch (e) {}
+    doc.setFontSize(8)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
-    doc.text(`Project: ${quote.title || customer.name}`, 120, y)
-    y += 7
-    doc.text(`To: ${customer.name}`, 14, y)
-    y += 6
-    if (customer.billing_address) {
-      const addr = doc.splitTextToSize(customer.billing_address, 80)
-      doc.text(addr, 14, y)
-      y += addr.length * 5 + 2
-    }
-    if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
-    if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
-    doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
-
-    const coverPhoto = photos.find(p =>
-      (p.category || '').toLowerCase() === 'house' && (p.caption || '').trim() === '1'
-    ) || photos[0]
-    if (coverPhoto) {
-      try { doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110) } catch (e) {}
-    }
-    drawFooter()
-
-    // PAGE 2
-    doc.addPage()
-    drawHeader(2)
-    y = 46
-    doc.setFontSize(12)
+    doc.text('269 7th Street S.W.', 14, 24)
+    doc.text('Medicine Hat, AB T1A 4K2', 14, 28)
+    doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
-    doc.text('Trade Qualifications:', 14, y)
-    y += 10
-    doc.setFontSize(10)
+    doc.text('Roof Inspection Report', 110, 18)
+    doc.setFontSize(8)
     doc.setFont('helvetica', 'normal')
-    const quals = [
-      'Certificate Of Qualification— Roofer. Province Of Alberta. Apprenticeship And Trade Certification Branch.',
-      '',
-      'Certificate Of Qualification—Roofing, Damp & Waterproofing. Province Of British Columbia.',
-      'Ministry Of Advanced Education, Training & Technology. Red Seal.',
-      '',
-      'Certificate Of Qualification—Roofing, Damp & Waterproofing. Interprovincial—Canada.',
-      'Ministry Of Advanced Education, Training & Technology. Red Seal.',
-    ]
-    quals.forEach(line => {
-      if (line) {
-        const lines = doc.splitTextToSize(line, 180)
-        doc.text(lines, 14, y)
-        y += lines.length * 5 + 2
-      } else y += 4
-    })
-    y += 8
-    try { doc.addImage('/haag-1.png', 'PNG', 20, y, 45, 45) } catch (e) {}
-    try { doc.addImage('/haag-2.png', 'PNG', 75, y, 45, 45) } catch (e) {}
-    try { doc.addImage('/haag-3.png', 'PNG', 130, y, 45, 45) } catch (e) {}
-    y += 55
-    try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 50, 40) } catch (e) {}
-    doc.setFontSize(9)
-    doc.text('Certified - Approved Installer.', 80, y + 20)
-    drawFooter()
-
-    // PAGE 3
-    doc.addPage()
-    drawHeader(3)
-    y = 46
-    doc.setFontSize(13)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Inspection Results / Repair Overview (1)', 14, y)
-    y += 10
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'normal')
-    if (quote.page3_content) {
-      const lines = doc.splitTextToSize(quote.page3_content, 180)
-      doc.text(lines, 14, y)
-    } else {
-      doc.setFont('helvetica', 'italic')
-      doc.text('No content entered for Page 3 yet.', 14, y)
+    doc.text('Tel: 403-952-1173', 140, 24)
+    doc.text('Email: certiroofs@shaw.ca', 140, 28)
+    if (pageNumber) {
+      doc.setFontSize(9)
+      doc.text(String(pageNumber), 190, 12)
     }
-    drawFooter()
-
-    // PAGE 4
-    doc.addPage()
-    drawHeader(4)
-    y = 46
-    doc.setFontSize(13)
-    doc.setFont('helvetica', 'bold')
-    doc.text('OPTIONS:', 14, y)
-    y += 10
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'normal')
-    if (quote.page4_content) {
-      const lines = doc.splitTextToSize(quote.page4_content, 180)
-      doc.text(lines, 14, y)
-    } else {
-      doc.setFont('helvetica', 'italic')
-      doc.text('No content entered for Page 4 yet.', 14, y)
-    }
-    drawFooter()
-
-    // PAGE 5 Aerial with clickable links
-    doc.addPage()
-    drawHeader(5)
-    let startY = 50
-    doc.setFontSize(12)
-    doc.setFont('helvetica', 'bold')
-    doc.text('Aerial Photos', 105, startY, { align: 'center' })
-    startY += 12
-
-    const maxWidth = 75
-    const maxHeight = 55
-    const directions = [
-      { caption: 'N', label: 'North' },
-      { caption: 'S', label: 'South' },
-      { caption: 'E', label: 'East' },
-      { caption: 'W', label: 'West' },
-    ]
-
-    const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<{ h: number; x: number; w: number }> => {
-      return new Promise((resolve) => {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.onload = () => {
-          const canvas = document.createElement('canvas')
-          const ctx = canvas.getContext('2d')!
-          const needsRotation = img.width > img.height
-          if (needsRotation) {
-            canvas.width = img.height
-            canvas.height = img.width
-            ctx.translate(canvas.width / 2, canvas.height / 2)
-            ctx.rotate(Math.PI / 2)
-            ctx.drawImage(img, -img.width / 2, -img.height / 2)
-          } else {
-            canvas.width = img.width
-            canvas.height = img.height
-            ctx.drawImage(img, 0, 0)
-          }
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-          const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
-          const w = canvas.width * ratio
-          const h = canvas.height * ratio
-          const x = centerX - w / 2
-          try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
-          resolve({ h, x, w })
-        }
-        img.onerror = () => resolve({ h: 0, x: centerX, w: 0 })
-        img.src = url
-      })
-    }
-
-    const processAerials = async () => {
-      const positions = [
-        { x: 55, y: startY },
-        { x: 155, y: startY },
-        { x: 55, y: startY + 72 },
-        { x: 155, y: startY + 72 },
-      ]
-
-      for (let i = 0; i < directions.length; i++) {
-        const dir = directions[i]
-        const pos = positions[i]
-        const photo = photos.find(p =>
-          (p.category || '').toLowerCase().includes('nsew') &&
-          (p.caption || '').trim().toUpperCase() === dir.caption
-        )
-
-        let usedHeight = maxHeight
-        let imgX = pos.x
-        let imgW = maxWidth
-
-        if (photo) {
-          const result = await addCorrectedImage(photo.url, pos.x, pos.y)
-          usedHeight = result.h || maxHeight
-          imgX = result.x
-          imgW = result.w
-          doc.link(imgX, pos.y, imgW, usedHeight, { url: photo.url })
-        }
-
-        doc.setFontSize(10)
-        doc.setFont('helvetica', 'bold')
-        doc.text(dir.label, pos.x, pos.y + usedHeight + 6, { align: 'center' })
-      }
-
-      drawFooter()
-      doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
-    }
-
-    processAerials()
+    doc.setDrawColor(185, 28, 28)
+    doc.setLineWidth(0.6)
+    doc.line(14, 34, 196, 34)
   }
+
+  const drawFooter = () => {
+    doc.setFontSize(7)
+    doc.setFont('helvetica', 'italic')
+    doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
+  }
+
+  // PAGE 1 - Cover
+  drawHeader(1)
+  let y = 42
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
+  doc.text(`Project: ${quote.title || customer.name}`, 120, y)
+  y += 7
+  doc.text(`To: ${customer.name}`, 14, y)
+  y += 6
+  if (customer.billing_address) {
+    const addr = doc.splitTextToSize(customer.billing_address, 80)
+    doc.text(addr, 14, y)
+    y += addr.length * 5 + 2
+  }
+  if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
+  if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
+  doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
+
+  const coverPhoto = photos.find(p =>
+    (p.category || '').toLowerCase() === 'house' && (p.caption || '').trim() === '1'
+  ) || photos[0]
+  if (coverPhoto) {
+    try { doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110) } catch (e) {}
+  }
+  drawFooter()
+
+  // PAGE 2 - Qualifications
+  doc.addPage()
+  drawHeader(2)
+  y = 46
+  doc.setFontSize(12)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Trade Qualifications:', 14, y)
+  y += 10
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  const quals = [
+    'Certificate Of Qualification— Roofer. Province Of Alberta. Apprenticeship And Trade Certification Branch.',
+    '',
+    'Certificate Of Qualification—Roofing, Damp & Waterproofing. Province Of British Columbia.',
+    'Ministry Of Advanced Education, Training & Technology. Red Seal.',
+    '',
+    'Certificate Of Qualification—Roofing, Damp & Waterproofing. Interprovincial—Canada.',
+    'Ministry Of Advanced Education, Training & Technology. Red Seal.',
+  ]
+  quals.forEach(line => {
+    if (line) {
+      const lines = doc.splitTextToSize(line, 180)
+      doc.text(lines, 14, y)
+      y += lines.length * 5 + 2
+    } else y += 4
+  })
+  y += 8
+  try { doc.addImage('/haag-1.png', 'PNG', 20, y, 45, 45) } catch (e) {}
+  try { doc.addImage('/haag-2.png', 'PNG', 75, y, 45, 45) } catch (e) {}
+  try { doc.addImage('/haag-3.png', 'PNG', 130, y, 45, 45) } catch (e) {}
+  y += 55
+  try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 50, 40) } catch (e) {}
+  doc.setFontSize(9)
+  doc.text('Certified - Approved Installer.', 80, y + 20)
+  drawFooter()
+
+  // PAGE 3
+  doc.addPage()
+  drawHeader(3)
+  y = 46
+  doc.setFontSize(13)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Inspection Results / Repair Overview (1)', 14, y)
+  y += 10
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  if (quote.page3_content) {
+    const lines = doc.splitTextToSize(quote.page3_content, 180)
+    doc.text(lines, 14, y)
+  } else {
+    doc.setFont('helvetica', 'italic')
+    doc.text('No content entered for Page 3 yet.', 14, y)
+  }
+  drawFooter()
+
+  // PAGE 4
+  doc.addPage()
+  drawHeader(4)
+  y = 46
+  doc.setFontSize(13)
+  doc.setFont('helvetica', 'bold')
+  doc.text('OPTIONS:', 14, y)
+  y += 10
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  if (quote.page4_content) {
+    const lines = doc.splitTextToSize(quote.page4_content, 180)
+    doc.text(lines, 14, y)
+  } else {
+    doc.setFont('helvetica', 'italic')
+    doc.text('No content entered for Page 4 yet.', 14, y)
+  }
+  drawFooter()
+
+  // PAGE 5 - Aerial
+  doc.addPage()
+  drawHeader(5)
+  let startY = 50
+  doc.setFontSize(12)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Aerial Photos', 105, startY, { align: 'center' })
+  startY += 12
+
+  const maxWidth = 75
+  const maxHeight = 55
+  const directions = [
+    { caption: 'N', label: 'North' },
+    { caption: 'S', label: 'South' },
+    { caption: 'E', label: 'East' },
+    { caption: 'W', label: 'West' },
+  ]
+
+  const addCorrectedImage = (url: string, centerX: number, yPos: number): Promise<{ h: number; x: number; w: number }> => {
+    return new Promise((resolve) => {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')!
+        const needsRotation = img.width > img.height
+        if (needsRotation) {
+          canvas.width = img.height
+          canvas.height = img.width
+          ctx.translate(canvas.width / 2, canvas.height / 2)
+          ctx.rotate(Math.PI / 2)
+          ctx.drawImage(img, -img.width / 2, -img.height / 2)
+        } else {
+          canvas.width = img.width
+          canvas.height = img.height
+          ctx.drawImage(img, 0, 0)
+        }
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+        const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height)
+        const w = canvas.width * ratio
+        const h = canvas.height * ratio
+        const x = centerX - w / 2
+        try { doc.addImage(dataUrl, 'JPEG', x, yPos, w, h) } catch (e) {}
+        resolve({ h, x, w })
+      }
+      img.onerror = () => resolve({ h: 0, x: centerX, w: 0 })
+      img.src = url
+    })
+  }
+
+  const processAerials = async () => {
+    const positions = [
+      { x: 55, y: startY },
+      { x: 155, y: startY },
+      { x: 55, y: startY + 72 },
+      { x: 155, y: startY + 72 },
+    ]
+
+    for (let i = 0; i < directions.length; i++) {
+      const dir = directions[i]
+      const pos = positions[i]
+      const photo = photos.find(p =>
+        (p.category || '').toLowerCase().includes('nsew') &&
+        (p.caption || '').trim().toUpperCase() === dir.caption
+      )
+
+      let usedHeight = maxHeight
+      let imgX = pos.x
+      let imgW = maxWidth
+
+      if (photo) {
+        const result = await addCorrectedImage(photo.url, pos.x, pos.y)
+        usedHeight = result.h || maxHeight
+        imgX = result.x
+        imgW = result.w
+        doc.link(imgX, pos.y, imgW, usedHeight, { url: photo.url })
+      }
+
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'bold')
+      doc.text(dir.label, pos.x, pos.y + usedHeight + 6, { align: 'center' })
+    }
+
+    drawFooter()
+
+    // ========== TERMS & CONDITIONS PAGES ==========
+    const termsPages = [
+      {
+        title: 'Terms & Conditions',
+        content: `1. Scope of Inspection
+This report is based on a visual inspection of the accessible areas of the roof at the time of the inspection. The inspection is limited to the conditions observed on the date of the inspection.
+
+2. Limitations
+This report does not constitute a warranty or guarantee of the roof system. Concealed or inaccessible areas were not inspected. No destructive testing was performed.
+
+3. Recommendations
+All recommendations are based on industry standards and the inspector’s professional opinion. The client is responsible for determining the course of action.`
+      },
+      {
+        title: 'Terms & Conditions (continued)',
+        content: `4. Payment Terms
+Payment is due upon receipt of the invoice unless otherwise agreed in writing. Late payments may be subject to interest charges.
+
+5. Liability
+CertiRoofs Inc. shall not be liable for any damages arising from the use of this report or from conditions that were not visible or accessible at the time of inspection.
+
+6. Use of Report
+This report is prepared for the exclusive use of the client named herein. It may not be used or relied upon by any other party without the written consent of CertiRoofs Inc.`
+      },
+      {
+        title: 'Terms & Conditions (continued)',
+        content: `7. Changes and Modifications
+Any changes to the scope of work or recommendations must be agreed upon in writing. Verbal agreements are not binding.
+
+8. Governing Law
+This report and any related agreements shall be governed by the laws of the Province of Alberta.
+
+9. Entire Agreement
+This report, together with any written proposals or invoices, constitutes the entire agreement between the parties.`
+      }
+    ]
+
+    termsPages.forEach((page, index) => {
+      doc.addPage()
+      drawHeader(6 + index)
+      let ty = 46
+      doc.setFontSize(13)
+      doc.setFont('helvetica', 'bold')
+      doc.text(page.title, 14, ty)
+      ty += 12
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      const lines = doc.splitTextToSize(page.content, 180)
+      doc.text(lines, 14, ty)
+      drawFooter()
+    })
+
+    doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
+  }
+
+  processAerials()
+}
 
   if (loading) return <div className="p-8">Loading report...</div>
   if (!quote) return <div className="p-8">Quote not found</div>
