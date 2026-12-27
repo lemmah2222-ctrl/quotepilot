@@ -247,7 +247,7 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // PAGE 5 - Terms start
+    // PAGE 5
     doc.addPage()
     drawHeader(5)
     y = 46
@@ -550,7 +550,7 @@ function ReportPageContent() {
     doc.text(doc.splitTextToSize(acceptance, 180), 14, y)
     drawFooter()
 
-    // PAGE 11 - Main Aerial
+    // PAGE 11
     doc.addPage()
     drawHeader(11)
     y = 46
@@ -594,7 +594,7 @@ function ReportPageContent() {
     doc.text('← Click on Link', 110, y - 8)
     drawFooter()
 
-    // PAGE 12 - Aerial N/S/E/W
+    // PAGE 12 + Photo Pages
     doc.addPage()
     drawHeader(12)
     let startY = 50
@@ -644,6 +644,40 @@ function ReportPageContent() {
       })
     }
 
+    const addOrientedPhoto = (url: string, x: number, yPos: number, maxW: number, maxH: number): Promise<void> => {
+      return new Promise((resolve) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload = () => {
+          const canvas = document.createElement('canvas')
+          const ctx = canvas.getContext('2d')!
+          const needsRotation = img.width > img.height
+          if (needsRotation) {
+            canvas.width = img.height
+            canvas.height = img.width
+            ctx.translate(canvas.width / 2, canvas.height / 2)
+            ctx.rotate(Math.PI / 2)
+            ctx.drawImage(img, -img.width / 2, -img.height / 2)
+          } else {
+            canvas.width = img.width
+            canvas.height = img.height
+            ctx.drawImage(img, 0, 0)
+          }
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+          const ratio = Math.min(maxW / canvas.width, maxH / canvas.height)
+          const w = canvas.width * ratio
+          const h = canvas.height * ratio
+          try {
+            doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
+            doc.link(x, yPos, w, h, { url })
+          } catch (e) {}
+          resolve()
+        }
+        img.onerror = () => resolve()
+        img.src = url
+      })
+    }
+
     const processAerials = async () => {
       const positions = [
         { x: 55, y: startY },
@@ -679,7 +713,7 @@ function ReportPageContent() {
 
       drawFooter()
 
-      // PHOTO PAGES (4 per page)
+      // PHOTO PAGES with orientation correction
       const photoCategories = Object.keys(grouped).filter(cat => {
         const lower = cat.toLowerCase()
         return !lower.includes('nsew') && 
@@ -704,20 +738,19 @@ function ReportPageContent() {
             { x: 110, y: 150 },
           ]
 
-          batch.forEach((photo, idx) => {
+          for (let idx = 0; idx < batch.length; idx++) {
+            const photo = batch[idx]
             const pos = positions[idx]
-            if (!pos) return
-            try {
-              doc.addImage(photo.url, 'JPEG', pos.x, pos.y, 85, 60)
-              doc.link(pos.x, pos.y, 85, 60, { url: photo.url })
-            } catch (e) {}
+            if (!pos) continue
+
+            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 60)
 
             doc.setFontSize(9)
             doc.setFont('helvetica', 'normal')
             const caption = photo.caption || category
             const captionLines = doc.splitTextToSize(caption, 85)
             doc.text(captionLines, pos.x, pos.y + 65)
-          })
+          }
 
           drawFooter()
         }
