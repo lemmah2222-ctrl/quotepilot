@@ -417,7 +417,120 @@ const auth = 'No additional repairs outside the original quotation will be perfo
 doc.text(doc.splitTextToSize(auth, 180), 14, y)
 drawFooter()
 
-  // ========== PLACEHOLDER for Pages 8–11 ==========
+// ========== PAGE 8 ==========
+doc.addPage()
+drawHeader(8)
+y = 46
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('9. Optional Full Mortar Bed Restoration (Flexim Skim Coat)', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+doc.text('If the customer elects a full mortar bed restoration, the process will include:', 14, y)
+y += 6
+doc.text('• Cleaning all existing mortar beds', 20, y)
+y += 5
+doc.text('• Removing loose debris', 20, y)
+y += 5
+doc.text('• Applying a continuous Flexim roof mortar skim coat over all mortar beds', 20, y)
+y += 5
+doc.text('• Tool finishing for a uniform appearance', 20, y)
+y += 8
+doc.text('This is a cosmetic restoration and does not replace underlying structural components.', 14, y)
+y += 14
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('10. Tile Availability & Substitutions', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const tileAvail = 'If original tile profiles are discontinued or unavailable, CertiRoofs Inc. will source the closest possible match. Replacement tiles may vary in colour, texture, or profile.'
+doc.text(doc.splitTextToSize(tileAvail, 180), 14, y)
+y += 18
+
+doc.setFontSize(14)
+doc.setFont('helvetica', 'bold')
+doc.text('Hidden Damage & Limited Visibility', 14, y)
+y += 10
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('11. Limited Visibility of Aerial Inspections', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const limited = 'CertiRoofs Inc. conducts initial assessments using aerial drone technology. While this method provides a high-resolution overview of the roof system, certain areas may not be fully visible or accessible, including:'
+doc.text(doc.splitTextToSize(limited, 180), 14, y)
+y += 18
+doc.text('• Overhangs and sections beneath primary roof planes', 20, y)
+y += 5
+doc.text('• Areas obstructed by overlapping or interlocking tiles', 20, y)
+y += 5
+doc.text('• Components concealed under the roofing system (underlayment, battens, flashings, structural elements)', 20, y)
+y += 8
+doc.text('Some deficiencies may only become apparent once physical repair work begins.', 14, y)
+drawFooter()
+
+// ========== PAGE 9 ==========
+doc.addPage()
+drawHeader(9)
+y = 46
+doc.setFontSize(14)
+doc.setFont('helvetica', 'bold')
+doc.text('General Terms', 14, y)
+y += 12
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('16. Tile Breakage & Material Limitations', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const breakage = 'Concrete roof tiles become brittle with age. While CertiRoofs Inc. takes every precaution to minimize breakage, incidental tile breakage is unavoidable during roof access and repair. Replacement tiles will be matched as closely as possible; exact matches cannot be guaranteed.'
+doc.text(doc.splitTextToSize(breakage, 180), 14, y)
+y += 22
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('17. Roof Access Requirements', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const access = 'The client must ensure safe and unobstructed access to the work area, including removal of vehicles, furniture, fragile items, and securing pets. CertiRoofs Inc. is not responsible for delays caused by restricted access.'
+doc.text(doc.splitTextToSize(access, 180), 14, y)
+y += 20
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('18. Weather Conditions', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const weather = 'Roofing work is weather-dependent. CertiRoofs Inc. may postpone or reschedule work due to rain, snow, high winds, or unsafe conditions. Such delays do not constitute breach of contract.'
+doc.text(doc.splitTextToSize(weather, 180), 14, y)
+y += 20
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('19. Warranty', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const warranty = 'CertiRoofs Inc. provides a 1-year workmanship warranty on repairs performed unless otherwise stated. Warranty excludes:'
+doc.text(doc.splitTextToSize(warranty, 180), 14, y)
+y += 12
+doc.text('• Pre-existing conditions', 20, y)
+y += 5
+doc.text('• Future tile breakage unrelated to our work', 20, y)
+y += 5
+doc.text('• Damage caused by weather events, ice damming, animals, or third-party contractors', 20, y)
+y += 5
+doc.text('• Issues arising from homeowner modifications or lack of maintenance', 20, y)
+drawFooter()
+
+  // ========== PLACEHOLDER for Pages 10–11 ==========
   // Add remaining Terms pages here when provided.
   // For now, we'll jump to Page 12 for Aerials.
 
