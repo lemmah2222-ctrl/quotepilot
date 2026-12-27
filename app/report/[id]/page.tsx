@@ -530,9 +530,96 @@ y += 5
 doc.text('• Issues arising from homeowner modifications or lack of maintenance', 20, y)
 drawFooter()
 
-  // ========== PLACEHOLDER for Pages 10–11 ==========
-  // Add remaining Terms pages here when provided.
-  // For now, we'll jump to Page 12 for Aerials.
+// ========== PAGE 10 ==========
+doc.addPage()
+drawHeader(10)
+y = 46
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('20. Liability & Property Protection', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const liability = 'CertiRoofs Inc. will take reasonable measures to protect landscaping, gutters, and surrounding property. Minor scuffs, debris, or incidental marks may occur due to the nature of roof work. CertiRoofs Inc. is not responsible for:'
+doc.text(doc.splitTextToSize(liability, 180), 14, y)
+y += 18
+doc.text('• Pre-existing damage', 20, y)
+y += 5
+doc.text('• Fragile landscaping or items left in work areas', 20, y)
+y += 5
+doc.text('• Interior leaks caused by pre-existing roof conditions', 20, y)
+y += 14
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('21. Safety Compliance', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const safety = 'All work will be performed in accordance with Alberta safety regulations and CertiRoofs Inc. safety policies. Clients and occupants must avoid the work area while work is in progress.'
+doc.text(doc.splitTextToSize(safety, 180), 14, y)
+y += 18
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('22. Acceptance of Terms', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const acceptance = 'Approval of the quotation, verbally or in writing, constitutes acceptance of these Terms & Conditions and authorizes CertiRoofs Inc. to proceed with the work.'
+doc.text(doc.splitTextToSize(acceptance, 180), 14, y)
+drawFooter()
+
+// ========== PAGE 11: MAIN AERIAL LINK ==========
+doc.addPage()
+drawHeader(11)
+y = 46
+
+// Customer / project info (optional, matching sample)
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
+doc.text(`Project: ${quote.title || customer.name}`, 120, y)
+y += 6
+doc.text(`To: ${customer.name}`, 14, y)
+y += 5
+if (customer.billing_address) {
+  const addr = doc.splitTextToSize(customer.billing_address, 70)
+  doc.text(addr, 14, y)
+  y += addr.length * 5
+}
+if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
+if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
+doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 60)
+
+y = 90
+
+// Find the main aerial photo
+const mainAerial = photos.find(p =>
+  (p.category || '').toLowerCase().includes('main aerial link') &&
+  (p.caption || '').trim().toLowerCase() === 'link'
+)
+
+if (mainAerial) {
+  try {
+    doc.addImage(mainAerial.url, 'JPEG', 14, y, 182, 100)
+    // Clickable link over the image (replace the URL below with your Cloudflare link)
+    doc.link(14, y, 182, 100, { url: mainAerial.url }) // or put your Cloudflare URL here
+  } catch (e) {}
+} else {
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'italic')
+  doc.text('Main Aerial Photo (Category: Main Aerial Link, Caption: Link)', 14, y)
+}
+
+// Optional "Click on Link" text
+doc.setFontSize(10)
+doc.setTextColor(0, 0, 255)
+doc.textWithLink('Aerial Photo', 80, y - 8, { url: mainAerial?.url || '#' })
+doc.setTextColor(0, 0, 0)
+doc.text('← Click on Link', 110, y - 8)
+
+drawFooter()
 
   // ========== PAGE 12: AERIAL PHOTOS ==========
   doc.addPage()
