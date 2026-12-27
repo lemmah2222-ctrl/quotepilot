@@ -146,7 +146,7 @@ function downloadReportPDF() {
     doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
   }
 
-  // PAGE 1 - Cover
+  // ========== PAGE 1: COVER ==========
   drawHeader(1)
   let y = 42
   doc.setFontSize(10)
@@ -173,7 +173,7 @@ function downloadReportPDF() {
   }
   drawFooter()
 
-  // PAGE 2 - Qualifications
+  // ========== PAGE 2: QUALIFICATIONS ==========
   doc.addPage()
   drawHeader(2)
   y = 46
@@ -209,7 +209,7 @@ function downloadReportPDF() {
   doc.text('Certified - Approved Installer.', 80, y + 20)
   drawFooter()
 
-  // PAGE 3
+  // ========== PAGE 3 ==========
   doc.addPage()
   drawHeader(3)
   y = 46
@@ -228,7 +228,7 @@ function downloadReportPDF() {
   }
   drawFooter()
 
-  // PAGE 4
+  // ========== PAGE 4 ==========
   doc.addPage()
   drawHeader(4)
   y = 46
@@ -247,9 +247,73 @@ function downloadReportPDF() {
   }
   drawFooter()
 
-  // PAGE 5 - Aerial
+  // ========== PAGE 5: TERMS & CONDITIONS (start) ==========
   doc.addPage()
   drawHeader(5)
+  y = 46
+  doc.setFontSize(16)
+  doc.setFont('helvetica', 'bold')
+  doc.text('CertiRoofs Inc. – Terms & Conditions', 14, y)
+  y += 8
+  doc.setFontSize(11)
+  doc.setFont('helvetica', 'italic')
+  doc.text('(Concrete Roof Tile Repair & Maintenance)', 14, y)
+  y += 14
+
+  doc.setFontSize(13)
+  doc.setFont('helvetica', 'bold')
+  doc.text('1. Quotation Validity', 14, y)
+  y += 8
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  const validity = 'This quotation is valid for 30 days from the date shown. Pricing, material availability, and scheduling are subject to change after this period unless renewed in writing by CertiRoofs Inc.'
+  doc.text(doc.splitTextToSize(validity, 180), 14, y)
+  y += 20
+
+  doc.setFontSize(13)
+  doc.setFont('helvetica', 'bold')
+  doc.text('2. Scope of Work', 14, y)
+  y += 8
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  const scope = 'Work will be completed strictly as described in the quotation and in the Concrete Roof Tile Repairs & Replacement Scope outlined below. Any additional repairs, materials, or services requested or required due to unforeseen conditions will be billed as extra work at agreed rates and must be approved by the client prior to commencement.'
+  doc.text(doc.splitTextToSize(scope, 180), 14, y)
+  y += 28
+
+  doc.setFontSize(14)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Concrete Roof Tile Repairs & Replacement', 14, y)
+  y += 6
+  doc.text('– Scope of Work', 14, y)
+  y += 12
+
+  doc.setFontSize(13)
+  doc.setFont('helvetica', 'bold')
+  doc.text('3. Field Tile Repairs (Cracked Tiles)', 14, y)
+  y += 8
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  const fieldRepairs = 'Cracked field concrete roof tiles will be cleaned and repaired using polyurethane sealant applied along or inside the crack. The sealant will be tooled smooth on the tile face for a clean finish. This repair is cosmetic and intended to restore water-shedding capability; it is not a structural replacement.'
+  doc.text(doc.splitTextToSize(fieldRepairs, 180), 14, y)
+  y += 28
+
+  doc.setFontSize(13)
+  doc.setFont('helvetica', 'bold')
+  doc.text('4. Field Tile Replacement (Broken Tiles)', 14, y)
+  y += 8
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  const fieldReplace = 'Field concrete roof tiles that are broken will be removed and replaced with matching or closest-available replacement tiles. Exact colour or profile matches cannot be guaranteed due to aging, discontinued profiles, or manufacturer variations.'
+  doc.text(doc.splitTextToSize(fieldReplace, 180), 14, y)
+  drawFooter()
+
+  // ========== PLACEHOLDER for Pages 6–11 ==========
+  // You can add more Terms pages here as you upload them.
+  // For now, we'll jump to Page 12 for Aerials.
+
+  // ========== PAGE 12: AERIAL PHOTOS ==========
+  doc.addPage()
+  drawHeader(12)
   let startY = 50
   doc.setFontSize(12)
   doc.setFont('helvetica', 'bold')
@@ -331,59 +395,6 @@ function downloadReportPDF() {
     }
 
     drawFooter()
-
-    // ========== TERMS & CONDITIONS PAGES ==========
-    const termsPages = [
-      {
-        title: 'Terms & Conditions',
-        content: `1. Scope of Inspection
-This report is based on a visual inspection of the accessible areas of the roof at the time of the inspection. The inspection is limited to the conditions observed on the date of the inspection.
-
-2. Limitations
-This report does not constitute a warranty or guarantee of the roof system. Concealed or inaccessible areas were not inspected. No destructive testing was performed.
-
-3. Recommendations
-All recommendations are based on industry standards and the inspector’s professional opinion. The client is responsible for determining the course of action.`
-      },
-      {
-        title: 'Terms & Conditions (continued)',
-        content: `4. Payment Terms
-Payment is due upon receipt of the invoice unless otherwise agreed in writing. Late payments may be subject to interest charges.
-
-5. Liability
-CertiRoofs Inc. shall not be liable for any damages arising from the use of this report or from conditions that were not visible or accessible at the time of inspection.
-
-6. Use of Report
-This report is prepared for the exclusive use of the client named herein. It may not be used or relied upon by any other party without the written consent of CertiRoofs Inc.`
-      },
-      {
-        title: 'Terms & Conditions (continued)',
-        content: `7. Changes and Modifications
-Any changes to the scope of work or recommendations must be agreed upon in writing. Verbal agreements are not binding.
-
-8. Governing Law
-This report and any related agreements shall be governed by the laws of the Province of Alberta.
-
-9. Entire Agreement
-This report, together with any written proposals or invoices, constitutes the entire agreement between the parties.`
-      }
-    ]
-
-    termsPages.forEach((page, index) => {
-      doc.addPage()
-      drawHeader(6 + index)
-      let ty = 46
-      doc.setFontSize(13)
-      doc.setFont('helvetica', 'bold')
-      doc.text(page.title, 14, ty)
-      ty += 12
-      doc.setFontSize(10)
-      doc.setFont('helvetica', 'normal')
-      const lines = doc.splitTextToSize(page.content, 180)
-      doc.text(lines, 14, ty)
-      drawFooter()
-    })
-
     doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
   }
 
