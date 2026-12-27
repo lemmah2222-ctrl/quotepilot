@@ -644,7 +644,7 @@ function ReportPageContent() {
       })
     }
 
-    const addOrientedPhoto = (url: string, x: number, yPos: number, maxW: number, maxH: number): Promise<void> => {
+    const addOrientedPhoto = (url: string, boxX: number, boxY: number, boxW: number, boxH: number): Promise<void> => {
       return new Promise((resolve) => {
         const img = new Image()
         img.crossOrigin = 'anonymous'
@@ -664,12 +664,14 @@ function ReportPageContent() {
             ctx.drawImage(img, 0, 0)
           }
           const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-          const ratio = Math.min(maxW / canvas.width, maxH / canvas.height)
+          const ratio = Math.min(boxW / canvas.width, boxH / canvas.height)
           const w = canvas.width * ratio
           const h = canvas.height * ratio
+          const x = boxX + (boxW - w) / 2
+          const y = boxY + (boxH - h) / 2
           try {
-            doc.addImage(dataUrl, 'JPEG', x, yPos, w, h)
-            doc.link(x, yPos, w, h, { url })
+            doc.addImage(dataUrl, 'JPEG', x, y, w, h)
+            doc.link(x, y, w, h, { url })
           } catch (e) {}
           resolve()
         }
@@ -713,7 +715,7 @@ function ReportPageContent() {
 
       drawFooter()
 
-      // PHOTO PAGES with orientation correction
+      // PHOTO PAGES with better fitting
       const photoCategories = Object.keys(grouped).filter(cat => {
         const lower = cat.toLowerCase()
         return !lower.includes('nsew') && 
