@@ -715,48 +715,48 @@ function ReportPageContent() {
 
       drawFooter()
 
-      // PHOTO PAGES with better fitting
-      const photoCategories = Object.keys(grouped).filter(cat => {
-        const lower = cat.toLowerCase()
-        return !lower.includes('nsew') && 
-               !lower.includes('main aerial') && 
-               lower !== 'house'
-      })
+// PHOTO PAGES with better fitting + centered captions
+const photoCategories = Object.keys(grouped).filter(cat => {
+  const lower = cat.toLowerCase()
+  return !lower.includes('nsew') && 
+         !lower.includes('main aerial') && 
+         lower !== 'house'
+})
 
-      let pageNum = 13
+let pageNum = 13
 
-      for (const category of photoCategories) {
-        const categoryPhotos = grouped[category] || []
-        for (let i = 0; i < categoryPhotos.length; i += 4) {
-          doc.addPage()
-          drawHeader(pageNum)
-          pageNum++
+for (const category of photoCategories) {
+  const categoryPhotos = grouped[category] || []
+  for (let i = 0; i < categoryPhotos.length; i += 4) {
+    doc.addPage()
+    drawHeader(pageNum)
+    pageNum++
 
-          const batch = categoryPhotos.slice(i, i + 4)
-          const positions = [
-            { x: 14, y: 50 },
-            { x: 110, y: 50 },
-            { x: 14, y: 150 },
-            { x: 110, y: 150 },
-          ]
+    const batch = categoryPhotos.slice(i, i + 4)
+    const positions = [
+      { x: 14, y: 50 },
+      { x: 110, y: 50 },
+      { x: 14, y: 150 },
+      { x: 110, y: 150 },
+    ]
 
-          for (let idx = 0; idx < batch.length; idx++) {
-            const photo = batch[idx]
-            const pos = positions[idx]
-            if (!pos) continue
+    for (let idx = 0; idx < batch.length; idx++) {
+      const photo = batch[idx]
+      const pos = positions[idx]
+      if (!pos) continue
 
-            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 60)
+      await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 60)
 
-            doc.setFontSize(9)
-            doc.setFont('helvetica', 'normal')
-            const caption = photo.caption || category
-            const captionLines = doc.splitTextToSize(caption, 85)
-            doc.text(captionLines, pos.x, pos.y + 65)
-          }
+      doc.setFontSize(9)
+      doc.setFont('helvetica', 'normal')
+      const caption = photo.caption || category
+      const captionLines = doc.splitTextToSize(caption, 85)
+      doc.text(captionLines, pos.x + 42.5, pos.y + 65, { align: 'center' })
+    }
 
-          drawFooter()
-        }
-      }
+    drawFooter()
+  }
+}
 
       doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
     }
