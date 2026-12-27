@@ -307,8 +307,118 @@ function downloadReportPDF() {
   doc.text(doc.splitTextToSize(fieldReplace, 180), 14, y)
   drawFooter()
 
-  // ========== PLACEHOLDER for Pages 6–11 ==========
-  // You can add more Terms pages here as you upload them.
+  // ========== PAGE 6 ==========
+doc.addPage()
+drawHeader(6)
+y = 46
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('5. Hip Cut Tile Repairs & Replacement', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+doc.text('Hip cut concrete roof tiles will be repaired only if:', 14, y)
+y += 6
+doc.text('• The tile is cracked or broken in one piece, and', 20, y)
+y += 5
+doc.text('• The broken piece is present and reusable', 20, y)
+y += 8
+const hipText = 'If the tile is broken into multiple pieces or the piece is missing, the tile will be replaced with a new hip-cut tile.'
+doc.text(doc.splitTextToSize(hipText, 180), 14, y)
+y += 16
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('6. Valley Cut Tile Repairs & Replacement', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+doc.text('Valley cut concrete roof tiles will be repaired only if:', 14, y)
+y += 6
+doc.text('• The tile is cracked or broken in one piece, and', 20, y)
+y += 5
+doc.text('• The broken piece is present and reusable', 20, y)
+y += 8
+const valleyText = 'If the tile is broken into multiple pieces or the piece is missing, the tile will be replaced with a new valley-cut tile.'
+doc.text(doc.splitTextToSize(valleyText, 180), 14, y)
+y += 16
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('7. Hip & Ridge Cap Tile Repairs', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const hipRidge = 'Cracked hip or ridge cap tiles will be cleaned and repaired using polyurethane sealant applied along or inside the crack and tooled smooth on the face. This repair is cosmetic and intended to restore water-shedding function.'
+doc.text(doc.splitTextToSize(hipRidge, 180), 14, y)
+y += 20
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('8. Mortar Bed Repairs (Localized)', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const mortar = 'Where mortar has become dislodged, the area will be cleaned and any sound, intact mortar pieces will be reinstalled using polyurethane sealant and tooled for a clean finish. Loose, crumbled, or deteriorated mortar that cannot be reused will be removed and replaced as required.'
+doc.text(doc.splitTextToSize(mortar, 180), 14, y)
+drawFooter()
+
+// ========== PAGE 7 ==========
+doc.addPage()
+drawHeader(7)
+y = 46
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('12. Hidden or Concealed Damage', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const hiddenIntro = 'Concrete tile roofing systems often conceal underlying components that cannot be evaluated without removing tiles. Hidden damage may include:'
+doc.text(doc.splitTextToSize(hiddenIntro, 180), 14, y)
+y += 16
+doc.text('• Compromised or deteriorated underlayment', 20, y)
+y += 5
+doc.text('• Damaged, rotted, or displaced wood battens', 20, y)
+y += 5
+doc.text('• Slipped, fractured, or improperly installed tiles', 20, y)
+y += 5
+doc.text('• Moisture intrusion, mold, or structural deficiencies', 20, y)
+y += 10
+doc.text('These conditions are outside the scope of the initial quotation.', 14, y)
+y += 14
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('13. Notification of Additional Findings', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const notify = 'If hidden or concealed damage is identified during repairs, CertiRoofs Inc. will promptly notify the property owner and provide a revised scope of work and pricing before proceeding.'
+doc.text(doc.splitTextToSize(notify, 180), 14, y)
+y += 18
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('14. Exclusions From Original Quotation', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const exclusions = 'Repairs, materials, or labour required to address hidden or previously concealed damage are not included in the original quotation and will be billed as additional work once approved.'
+doc.text(doc.splitTextToSize(exclusions, 180), 14, y)
+y += 18
+
+doc.setFontSize(13)
+doc.setFont('helvetica', 'bold')
+doc.text('15. Authorization to Proceed', 14, y)
+y += 8
+doc.setFontSize(10)
+doc.setFont('helvetica', 'normal')
+const auth = 'No additional repairs outside the original quotation will be performed without the property owner’s approval. CertiRoofs Inc. will maintain full transparency regarding pricing, scope, and timelines for any supplemental work.'
+doc.text(doc.splitTextToSize(auth, 180), 14, y)
+drawFooter()
+
+  // ========== PLACEHOLDER for Pages 8–11 ==========
+  // Add remaining Terms pages here when provided.
   // For now, we'll jump to Page 12 for Aerials.
 
   // ========== PAGE 12: AERIAL PHOTOS ==========
