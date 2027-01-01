@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import jsPDF from 'jspdf'
 
 type LineItem = {
   id?: string
@@ -160,50 +161,47 @@ function QuoteDetailPageContent() {
     updatePhotoMeta(photo, { caption })
   }
 
-function openInvoiceModal(type: 'drone' | 'repair') {
-  setInvoiceType(type)
-  if (type === 'drone') {
-    setInvoiceDescription('Complete Drone Roof Inspection, Report and Repairs Quotation')
-    setInvoiceAmount('125.00')
-  } else {
-    const page3 = quote?.page3_content || ''
-    const quoteNum = quote?.quote_number || ''
-
-    // Try several patterns to find a net price
-    let netAmount = ''
-    const patterns = [
-      /Price:\s*\$?([\d,]+\.?\d*)\s*plus GST/i,
-      /\$([\d,]+\.?\d*)\s*plus GST/i,
-      /less \$[\d,]+\.?\d*.*?Price:\s*\$?([\d,]+\.?\d*)/i,
-    ]
-    for (const pattern of patterns) {
-      const match = page3.match(pattern)
-      if (match) {
-        netAmount = match[1].replace(/,/g, '')
-        break
-      }
-    }
-
-    // Try to grab a pricing-related sentence
-    let pricingSentence = ''
-    const sentenceMatch = page3.match(/(Price to complete[\s\S]*?GST\.?)|(Complete concrete[\s\S]*?GST\.?)/i)
-    if (sentenceMatch) {
-      pricingSentence = sentenceMatch[0].trim()
-    }
-
-    let description = `Complete concrete roof tile and accessories repairs according to quotation ${quoteNum}.`
-    if (pricingSentence) {
-      description += ' ' + pricingSentence
+  function openInvoiceModal(type: 'drone' | 'repair') {
+    setInvoiceType(type)
+    if (type === 'drone') {
+      setInvoiceDescription('Complete Drone Roof Inspection, Report and Repairs Quotation')
+      setInvoiceAmount('125.00')
     } else {
-      // Fallback: last 150 characters (often where the price is)
-      description += ' ' + page3.slice(-150).trim()
-    }
+      const page3 = quote?.page3_content || ''
+      const quoteNum = quote?.quote_number || ''
 
-    setInvoiceDescription(description)
-    setInvoiceAmount(netAmount || quote?.total?.toString() || '0.00')
+      let netAmount = ''
+      const patterns = [
+        /Price:\s*\$?([\d,]+\.?\d*)\s*plus GST/i,
+        /\$([\d,]+\.?\d*)\s*plus GST/i,
+        /less \$[\d,]+\.?\d*.*?Price:\s*\$?([\d,]+\.?\d*)/i,
+      ]
+      for (const pattern of patterns) {
+        const match = page3.match(pattern)
+        if (match) {
+          netAmount = match[1].replace(/,/g, '')
+          break
+        }
+      }
+
+      let pricingSentence = ''
+      const sentenceMatch = page3.match(/(Price to complete[\s\S]*?GST\.?)|(Complete concrete[\s\S]*?GST\.?)/i)
+      if (sentenceMatch) {
+        pricingSentence = sentenceMatch[0].trim()
+      }
+
+      let description = `Complete concrete roof tile and accessories repairs according to quotation ${quoteNum}.`
+      if (pricingSentence) {
+        description += ' ' + pricingSentence
+      } else {
+        description += ' ' + page3.slice(-150).trim()
+      }
+
+      setInvoiceDescription(description)
+      setInvoiceAmount(netAmount || quote?.total?.toString() || '0.00')
+    }
+    setShowInvoiceModal(true)
   }
-  setShowInvoiceModal(true)
-}
 
   const amountNum = parseFloat(invoiceAmount) || 0
   const gst = amountNum * 0.05
@@ -225,6 +223,92 @@ function openInvoiceModal(type: 'drone' | 'repair') {
       alert('Invoice saved!')
       setShowInvoiceModal(false)
     }
+  }
+
+  function generateInvoicePDF() {
+    if (!quote || !invoiceType) return
+
+    const doc = new jsPDF()
+    const customer = quote.customers
+
+    // Header
+    try { doc.addImage('/logo.png', 'PNG', 14, 10, 30, 10) } catch (e) {}
+    doc.setFontSize(16)
+    doc.setFont('helvetica', 'bold')
+    doc.text('CertiRoofs Inc.', 50, 16)
+    doc.setFontSize(18)
+    doc.text('INVOICE', 150, 16)
+
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text('269 7th Street S.W.', 14, 28)
+    doc.text('Medicine Hat, AB T1A 4K2', 14, 33)
+    doc.text('Tel: 403-952-1173   Email: certiroofs@shaw.ca', 14, 40)
+
+    doc.text(`Invoice No: ${quote.quote_number}`, 140, 28)
+    doc.text(`Date: ${new Date().toLocaleDateString()}`, 140, 33)
+
+    doc.setDrawColor(0)
+    doc.setLineWidth(0.5)
+    doc.line(14, 46, 196, 46)
+
+    // To / Project
+    let y = 56
+    doc.setFont('helvetica', 'bold')
+    doc.text('To:', 14, y)
+    doc.setFont('helvetica', 'normal')
+    doc.text(customer?.name || '', 28, y)
+    y += 5
+    if (customer?.phone) { doc.text(customer.phone, 28, y); y += 5 }
+    if (customer?.email) doc.text(customer.email, 28, y)
+
+    doc.setFont('helvetica', 'bold')
+    doc.text('Project:', 110, 56)
+    doc.setFont('helvetica', 'normal')
+    doc.text(customer?.name || '', 130, 56)
+    if (customer?.phone) doc.text(customer.phone, 130, 61)
+
+    y = 80
+    doc.setFont('helvetica', 'bold')
+    doc.text('Description', 14, y)
+    doc.text('Amount', 160, y)
+    y += 6
+    doc.setLineWidth(0.3)
+    doc.line(14, y, 196, y)
+    y += 8
+
+    doc.setFont('helvetica', 'normal')
+    const descLines = doc.splitTextToSize(invoiceDescription, 130)
+    doc.text(descLines, 14, y)
+
+    const amountNumLocal = parseFloat(invoiceAmount) || 0
+    const gstLocal = amountNumLocal * 0.05
+    const totalLocal = amountNumLocal + gstLocal
+
+    doc.text(`$${amountNumLocal.toFixed(2)}`, 160, y)
+    y += descLines.length * 5 + 10
+
+    doc.text('Price:', 140, y)
+    doc.text(`$${amountNumLocal.toFixed(2)}`, 160, y)
+    y += 6
+    doc.text('GST:', 140, y)
+    doc.text(`$${gstLocal.toFixed(2)}`, 160, y)
+    y += 10
+
+    doc.setFontSize(9)
+    doc.text('Payment can be made either by cheque or eTransfer to certiroofs@shaw.ca', 14, y + 20)
+
+    y = 250
+    doc.setLineWidth(0.5)
+    doc.line(14, y, 196, y)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    doc.text('DUE AND PAYABLE UPON RECEIPT OF THIS INVOICE.', 14, y + 8)
+    doc.text('2% Accumulating interest per month charged on all overdue accounts.', 14, y + 14)
+    doc.text('Total Amount:', 130, y + 8)
+    doc.text(`$${totalLocal.toFixed(2)}`, 160, y + 8)
+
+    doc.save(`${quote.quote_number}-${invoiceType}-Invoice.pdf`)
   }
 
   if (loading) return <div className="p-8">Loading...</div>
@@ -308,6 +392,12 @@ function openInvoiceModal(type: 'drone' | 'repair') {
                 className="px-4 py-2 border rounded text-sm"
               >
                 Cancel
+              </button>
+              <button
+                onClick={generateInvoicePDF}
+                className="bg-gray-700 text-white px-4 py-2 rounded text-sm hover:bg-gray-800"
+              >
+                Download PDF
               </button>
               <button
                 onClick={saveInvoice}
