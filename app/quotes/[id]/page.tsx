@@ -24,7 +24,7 @@ type Quote = {
   total: number
   notes: string | null
   created_at: string
-  customers: { name: string; email: string | null; phone: string | null } | null
+  customers: { name: string; email: string | null; phone: string | null; billing_address: string | null } | null
   quote_line_items: LineItem[]
   inspection_requested?: boolean
   inspection_date_set?: boolean
@@ -105,7 +105,7 @@ function QuoteDetailPageContent() {
       .from('quotes')
       .select(`
         *,
-        customers ( name, email, phone ),
+        customers ( name, email, phone, billing_address ),
         quote_line_items (*)
       `)
       .eq('id', id)
@@ -231,12 +231,10 @@ function QuoteDetailPageContent() {
     const doc = new jsPDF()
     const customer = quote.customers
 
-    // Header
+    // Header (logo only)
     try { doc.addImage('/logo.png', 'PNG', 14, 10, 30, 10) } catch (e) {}
-    doc.setFontSize(16)
-    doc.setFont('helvetica', 'bold')
-    doc.text('CertiRoofs Inc.', 50, 16)
     doc.setFontSize(18)
+    doc.setFont('helvetica', 'bold')
     doc.text('INVOICE', 150, 16)
 
     doc.setFontSize(10)
@@ -252,23 +250,32 @@ function QuoteDetailPageContent() {
     doc.setLineWidth(0.5)
     doc.line(14, 46, 196, 46)
 
-    // To / Project
+    // To / Project with address
     let y = 56
     doc.setFont('helvetica', 'bold')
     doc.text('To:', 14, y)
     doc.setFont('helvetica', 'normal')
     doc.text(customer?.name || '', 28, y)
     y += 5
+    if (customer?.billing_address) {
+      const addrLines = doc.splitTextToSize(customer.billing_address, 70)
+      doc.text(addrLines, 28, y)
+      y += addrLines.length * 5
+    }
     if (customer?.phone) { doc.text(customer.phone, 28, y); y += 5 }
     if (customer?.email) doc.text(customer.email, 28, y)
 
+    // Project side
     doc.setFont('helvetica', 'bold')
     doc.text('Project:', 110, 56)
     doc.setFont('helvetica', 'normal')
     doc.text(customer?.name || '', 130, 56)
-    if (customer?.phone) doc.text(customer.phone, 130, 61)
+    if (customer?.billing_address) {
+      const rightAddr = doc.splitTextToSize(customer.billing_address, 65)
+      doc.text(rightAddr, 130, 61)
+    }
 
-    y = 80
+    y = 90
     doc.setFont('helvetica', 'bold')
     doc.text('Description', 14, y)
     doc.text('Amount', 160, y)
