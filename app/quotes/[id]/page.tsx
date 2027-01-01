@@ -160,17 +160,35 @@ function QuoteDetailPageContent() {
     updatePhotoMeta(photo, { caption })
   }
 
-  function openInvoiceModal(type: 'drone' | 'repair') {
-    setInvoiceType(type)
-    if (type === 'drone') {
-      setInvoiceDescription('Complete Drone Roof Inspection, Report and Repairs Quotation')
-      setInvoiceAmount('125.00')
-    } else {
-      setInvoiceDescription(quote?.page3_content || 'Concrete roof tile repairs according to quotation')
-      setInvoiceAmount(quote?.total?.toString() || '0.00')
+function openInvoiceModal(type: 'drone' | 'repair') {
+  setInvoiceType(type)
+  if (type === 'drone') {
+    setInvoiceDescription('Complete Drone Roof Inspection, Report and Repairs Quotation')
+    setInvoiceAmount('125.00')
+  } else {
+    // Try to extract pricing info from page3_content
+    const page3 = quote?.page3_content || ''
+    const quoteNum = quote?.quote_number || ''
+
+    // Look for a line that contains "Price:" and "plus GST"
+    const priceMatch = page3.match(/Price:\s*\$?([\d,]+\.?\d*)\s*plus GST/i)
+    const netAmount = priceMatch ? priceMatch[1].replace(/,/g, '') : ''
+
+    // Look for the full pricing sentence
+    const fullPriceLine = page3.match(/Price to complete the above repairs[\s\S]*?plus GST\.?/i)?.[0] || ''
+
+    let description = `Complete concrete roof tile and accessories repairs according to quotation ${quoteNum}.`
+    if (fullPriceLine) {
+      description += ' ' + fullPriceLine.trim()
+    } else if (page3) {
+      description += ' ' + page3.substring(0, 200) // fallback
     }
-    setShowInvoiceModal(true)
+
+    setInvoiceDescription(description)
+    setInvoiceAmount(netAmount || quote?.total?.toString() || '0.00')
   }
+  setShowInvoiceModal(true)
+}
 
   const amountNum = parseFloat(invoiceAmount) || 0
   const gst = amountNum * 0.05
