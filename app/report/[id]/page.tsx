@@ -77,7 +77,6 @@ function ReportPageContent() {
         .eq('include_in_report', true)
 
       if (photoRecords) {
-        // Fetch category flags once
         const { data: categories } = await supabase
           .from('photo_categories')
           .select('name, is_cover_photo, is_main_aerial, is_nsew_aerial')
@@ -87,16 +86,16 @@ function ReportPageContent() {
         )
 
         const photoList = photoRecords.map(record => {
-const flags = categoryFlags.get(record.category)
-return {
-  name: record.file_name,
-  url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${record.file_name}`).data.publicUrl,
-  caption: record.caption,
-  category: record.category,
-  is_cover_photo: flags?.is_cover_photo || false,
-  is_main_aerial: flags?.is_main_aerial || false,
-  is_nsew_aerial: flags?.is_nsew_aerial || false,
-}
+          const flags = categoryFlags.get(record.category)
+          return {
+            name: record.file_name,
+            url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${record.file_name}`).data.publicUrl,
+            caption: record.caption,
+            category: record.category,
+            is_cover_photo: flags?.is_cover_photo || false,
+            is_main_aerial: flags?.is_main_aerial || false,
+            is_nsew_aerial: flags?.is_nsew_aerial || false,
+          }
         })
 
         setPhotos(photoList)
@@ -157,43 +156,47 @@ return {
       doc.setDrawColor(185, 28, 28)
       doc.setLineWidth(0.6)
       doc.line(14, 34, 196, 34)
+
+      // Consistent customer block on every page
+      let y = 42
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
+      doc.text(`Project: ${quote.title || customer.name}`, 120, y)
+      y += 6
+      doc.text(`To: ${customer.name}`, 14, y)
+      y += 5
+      if (customer.billing_address) {
+        const addr = doc.splitTextToSize(customer.billing_address, 80)
+        doc.text(addr, 14, y)
+        y += addr.length * 5
+      }
+      if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
+      if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
+      doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
     }
 
     const drawFooter = () => {
       doc.setFontSize(7)
       doc.setFont('helvetica', 'italic')
-      doc.text(`Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy.`, 14, 285)
+      const footerText = `Copyright ${new Date().getFullYear()} - CertiRoofs Inc. - All Rights Reserved. Do not scan or otherwise copy. Copying is illegal. For example do not make or distribute copies for collecting bids or estimates.`
+      const footerLines = doc.splitTextToSize(footerText, 180)
+      doc.text(footerLines, 14, 280)
     }
 
-    // PAGE 1
+    // PAGE 1 - Cover
     drawHeader(1)
-    let y = 42
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'normal')
-    doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
-    doc.text(`Project: ${quote.title || customer.name}`, 120, y)
-    y += 7
-    doc.text(`To: ${customer.name}`, 14, y)
-    y += 6
-    if (customer.billing_address) {
-      const addr = doc.splitTextToSize(customer.billing_address, 80)
-      doc.text(addr, 14, y)
-      y += addr.length * 5 + 2
-    }
-    if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
-    if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
-    doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
-
+    let y = 75
     const coverPhoto = photos.find(p => p.is_cover_photo === true) || photos[0]
     if (coverPhoto) {
-      try { doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110) } catch (e) {}
+      try { doc.addImage(coverPhoto.url, 'JPEG', 14, y, 182, 110) } catch (e) {}
     }
     drawFooter()
 
-    // PAGE 2
+    // PAGE 2 - Qualifications
     doc.addPage()
     drawHeader(2)
-    y = 46
+    y = 75
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
     doc.text('Trade Qualifications:', 14, y)
@@ -229,7 +232,7 @@ return {
     // PAGE 3
     doc.addPage()
     drawHeader(3)
-    y = 46
+    y = 75
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('Inspection Results / Repair Overview (1)', 14, y)
@@ -248,7 +251,7 @@ return {
     // PAGE 4
     doc.addPage()
     drawHeader(4)
-    y = 46
+    y = 75
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('OPTIONS:', 14, y)
@@ -267,7 +270,7 @@ return {
     // PAGE 5
     doc.addPage()
     drawHeader(5)
-    y = 46
+    y = 75
     doc.setFontSize(16)
     doc.setFont('helvetica', 'bold')
     doc.text('CertiRoofs Inc. – Terms & Conditions', 14, y)
@@ -322,7 +325,7 @@ return {
     // PAGE 6
     doc.addPage()
     drawHeader(6)
-    y = 46
+    y = 75
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('5. Hip Cut Tile Repairs & Replacement', 14, y)
@@ -375,7 +378,7 @@ return {
     // PAGE 7
     doc.addPage()
     drawHeader(7)
-    y = 46
+    y = 75
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('12. Hidden or Concealed Damage', 14, y)
@@ -426,7 +429,7 @@ return {
     // PAGE 8
     doc.addPage()
     drawHeader(8)
-    y = 46
+    y = 75
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('9. Optional Full Mortar Bed Restoration (Flexim Skim Coat)', 14, y)
@@ -479,7 +482,7 @@ return {
     // PAGE 9
     doc.addPage()
     drawHeader(9)
-    y = 46
+    y = 75
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('General Terms', 14, y)
@@ -532,7 +535,7 @@ return {
     // PAGE 10
     doc.addPage()
     drawHeader(10)
-    y = 46
+    y = 75
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('20. Liability & Property Protection', 14, y)
@@ -567,26 +570,9 @@ return {
     doc.text(doc.splitTextToSize(acceptance, 180), 14, y)
     drawFooter()
 
-    // PAGE 11
+    // PAGE 11 - Main Aerial
     doc.addPage()
     drawHeader(11)
-    y = 46
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'normal')
-    doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
-    doc.text(`Project: ${quote.title || customer.name}`, 120, y)
-    y += 6
-    doc.text(`To: ${customer.name}`, 14, y)
-    y += 5
-    if (customer.billing_address) {
-      const addr = doc.splitTextToSize(customer.billing_address, 70)
-      doc.text(addr, 14, y)
-      y += addr.length * 5
-    }
-    if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
-    if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
-    doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 60)
-
     y = 90
     const mainAerial = photos.find(p => p.is_main_aerial === true)
 
@@ -598,7 +584,7 @@ return {
     } else {
       doc.setFontSize(10)
       doc.setFont('helvetica', 'italic')
-      doc.text('Main Aerial Photo (Category: Main Aerial Link, Caption: Link)', 14, y)
+      doc.text('Main Aerial Photo not found', 14, y)
     }
 
     doc.setFontSize(10)
@@ -611,7 +597,7 @@ return {
     // PAGE 12 + Photo Pages
     doc.addPage()
     drawHeader(12)
-    let startY = 50
+    let startY = 75
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
     doc.text('Aerial Photos', 105, startY, { align: 'center' })
@@ -729,7 +715,7 @@ return {
 
       drawFooter()
 
-      // PHOTO PAGES with better fitting + centered captions
+      // PHOTO PAGES
       const photoCategories = Object.keys(grouped).filter(cat => {
         const sample = grouped[cat]?.[0]
         return !sample?.is_cover_photo &&
@@ -748,10 +734,10 @@ return {
 
           const batch = categoryPhotos.slice(i, i + 4)
           const positions = [
-            { x: 14, y: 50 },
-            { x: 110, y: 50 },
-            { x: 14, y: 150 },
-            { x: 110, y: 150 },
+            { x: 14, y: 75 },
+            { x: 110, y: 75 },
+            { x: 14, y: 160 },
+            { x: 110, y: 160 },
           ]
 
           for (let idx = 0; idx < batch.length; idx++) {
@@ -759,13 +745,13 @@ return {
             const pos = positions[idx]
             if (!pos) continue
 
-            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 60)
+            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 55)
 
             doc.setFontSize(9)
             doc.setFont('helvetica', 'normal')
             const caption = photo.caption || category
             const captionLines = doc.splitTextToSize(caption, 85)
-            doc.text(captionLines, pos.x + 42.5, pos.y + 65, { align: 'center' })
+            doc.text(captionLines, pos.x + 42.5, pos.y + 60, { align: 'center' })
           }
 
           drawFooter()
