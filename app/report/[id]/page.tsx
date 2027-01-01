@@ -12,6 +12,9 @@ type Photo = {
   url: string
   caption?: string | null
   category?: string | null
+  is_cover_photo?: boolean
+  is_main_aerial?: boolean
+  is_nsew_aerial?: boolean
 }
 
 type Finding = {
@@ -74,12 +77,28 @@ function ReportPageContent() {
         .eq('include_in_report', true)
 
       if (photoRecords) {
-        const photoList = photoRecords.map(record => ({
-          name: record.file_name,
-          url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${record.file_name}`).data.publicUrl,
-          caption: record.caption,
-          category: record.category
-        }))
+        // Fetch category flags once
+        const { data: categories } = await supabase
+          .from('photo_categories')
+          .select('name, is_cover_photo, is_main_aerial, is_nsew_aerial')
+
+        const categoryFlags = new Map(
+          (categories || []).map(c => [c.name, c])
+        )
+
+        const photoList = photoRecords.map(record => {
+          const flags = categoryFlags.get(record.category) || {}
+          return {
+            name: record.file_name,
+            url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${record.file_name}`).data.publicUrl,
+            caption: record.caption,
+            category: record.category,
+            is_cover_photo: flags.is_cover_photo || false,
+            is_main_aerial: flags.is_main_aerial || false,
+            is_nsew_aerial: flags.is_nsew_aerial || false,
+          }
+        })
+
         setPhotos(photoList)
       }
 
@@ -107,10 +126,10 @@ function ReportPageContent() {
   const customer = quote ? getCustomer(quote.customers) : null
 
   const aerialPhotos = {
-    N: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'N'),
-    S: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'S'),
-    E: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'E'),
-    W: photos.find(p => (p.category || '').toLowerCase().includes('nsew') && (p.caption || '').trim().toUpperCase() === 'W'),
+    N: photos.find(p => p.is_nsew_aerial === true && (p.caption || '').trim().toUpperCase() === 'N'),
+    S: photos.find(p => p.is_nsew_aerial === true && (p.caption || '').trim().toUpperCase() === 'S'),
+    E: photos.find(p => p.is_nsew_aerial === true && (p.caption || '').trim().toUpperCase() === 'E'),
+    W: photos.find(p => p.is_nsew_aerial === true && (p.caption || '').trim().toUpperCase() === 'W'),
   }
 
   function downloadReportPDF() {
@@ -165,9 +184,7 @@ function ReportPageContent() {
     if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
     doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
 
-    const coverPhoto = photos.find(p =>
-      (p.category || '').toLowerCase() === 'house' && (p.caption || '').trim() === '1'
-    ) || photos[0]
+    const coverPhoto = photos.find(p => p.is_cover_photo === true) || photos[0]
     if (coverPhoto) {
       try { doc.addImage(coverPhoto.url, 'JPEG', 14, y + 4, 182, 110) } catch (e) {}
     }
@@ -571,10 +588,7 @@ function ReportPageContent() {
     doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 60)
 
     y = 90
-    const mainAerial = photos.find(p =>
-      (p.category || '').toLowerCase().includes('main aerial link') &&
-      (p.caption || '').trim().toLowerCase() === 'link'
-    )
+    const mainAerial = photos.find(p => p.is_main_aerial === true)
 
     if (mainAerial) {
       try {
@@ -692,7 +706,7 @@ function ReportPageContent() {
         const dir = directions[i]
         const pos = positions[i]
         const photo = photos.find(p =>
-          (p.category || '').toLowerCase().includes('nsew') &&
+          p.is_nsew_aerial === true &&
           (p.caption || '').trim().toUpperCase() === dir.caption
         )
 
@@ -715,48 +729,48 @@ function ReportPageContent() {
 
       drawFooter()
 
-// PHOTO PAGES with better fitting + centered captions
-const photoCategories = Object.keys(grouped).filter(cat => {
-  const lower = cat.toLowerCase()
-  return !lower.includes('nsew') && 
-         !lower.includes('main aerial') && 
-         lower !== 'house'
-})
+      // PHOTO PAGES with better fitting + centered captions
+      const photoCategories = Object.keys(grouped).filter(cat => {
+        const sample = grouped[cat]?.[0]
+        return !sample?.is_cover_photo &&
+               !sample?.is_main_aerial &&
+               !sample?.is_nsew_aerial
+      })
 
-let pageNum = 13
+      let pageNum = 13
 
-for (const category of photoCategories) {
-  const categoryPhotos = grouped[category] || []
-  for (let i = 0; i < categoryPhotos.length; i += 4) {
-    doc.addPage()
-    drawHeader(pageNum)
-    pageNum++
+      for (const category of photoCategories) {
+        const categoryPhotos = grouped[category] || []
+        for (let i = 0; i < categoryPhotos.length; i += 4) {
+          doc.addPage()
+          drawHeader(pageNum)
+          pageNum++
 
-    const batch = categoryPhotos.slice(i, i + 4)
-    const positions = [
-      { x: 14, y: 50 },
-      { x: 110, y: 50 },
-      { x: 14, y: 150 },
-      { x: 110, y: 150 },
-    ]
+          const batch = categoryPhotos.slice(i, i + 4)
+          const positions = [
+            { x: 14, y: 50 },
+            { x: 110, y: 50 },
+            { x: 14, y: 150 },
+            { x: 110, y: 150 },
+          ]
 
-    for (let idx = 0; idx < batch.length; idx++) {
-      const photo = batch[idx]
-      const pos = positions[idx]
-      if (!pos) continue
+          for (let idx = 0; idx < batch.length; idx++) {
+            const photo = batch[idx]
+            const pos = positions[idx]
+            if (!pos) continue
 
-      await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 60)
+            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 60)
 
-      doc.setFontSize(9)
-      doc.setFont('helvetica', 'normal')
-      const caption = photo.caption || category
-      const captionLines = doc.splitTextToSize(caption, 85)
-      doc.text(captionLines, pos.x + 42.5, pos.y + 65, { align: 'center' })
-    }
+            doc.setFontSize(9)
+            doc.setFont('helvetica', 'normal')
+            const caption = photo.caption || category
+            const captionLines = doc.splitTextToSize(caption, 85)
+            doc.text(captionLines, pos.x + 42.5, pos.y + 65, { align: 'center' })
+          }
 
-    drawFooter()
-  }
-}
+          drawFooter()
+        }
+      }
 
       doc.save(`${quote.quote_number}-Inspection-Report.pdf`)
     }
