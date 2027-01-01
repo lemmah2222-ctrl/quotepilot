@@ -166,22 +166,37 @@ function openInvoiceModal(type: 'drone' | 'repair') {
     setInvoiceDescription('Complete Drone Roof Inspection, Report and Repairs Quotation')
     setInvoiceAmount('125.00')
   } else {
-    // Try to extract pricing info from page3_content
     const page3 = quote?.page3_content || ''
     const quoteNum = quote?.quote_number || ''
 
-    // Look for a line that contains "Price:" and "plus GST"
-    const priceMatch = page3.match(/Price:\s*\$?([\d,]+\.?\d*)\s*plus GST/i)
-    const netAmount = priceMatch ? priceMatch[1].replace(/,/g, '') : ''
+    // Try several patterns to find a net price
+    let netAmount = ''
+    const patterns = [
+      /Price:\s*\$?([\d,]+\.?\d*)\s*plus GST/i,
+      /\$([\d,]+\.?\d*)\s*plus GST/i,
+      /less \$[\d,]+\.?\d*.*?Price:\s*\$?([\d,]+\.?\d*)/i,
+    ]
+    for (const pattern of patterns) {
+      const match = page3.match(pattern)
+      if (match) {
+        netAmount = match[1].replace(/,/g, '')
+        break
+      }
+    }
 
-    // Look for the full pricing sentence
-    const fullPriceLine = page3.match(/Price to complete the above repairs[\s\S]*?plus GST\.?/i)?.[0] || ''
+    // Try to grab a pricing-related sentence
+    let pricingSentence = ''
+    const sentenceMatch = page3.match(/(Price to complete[\s\S]*?GST\.?)|(Complete concrete[\s\S]*?GST\.?)/i)
+    if (sentenceMatch) {
+      pricingSentence = sentenceMatch[0].trim()
+    }
 
     let description = `Complete concrete roof tile and accessories repairs according to quotation ${quoteNum}.`
-    if (fullPriceLine) {
-      description += ' ' + fullPriceLine.trim()
-    } else if (page3) {
-      description += ' ' + page3.substring(0, 200) // fallback
+    if (pricingSentence) {
+      description += ' ' + pricingSentence
+    } else {
+      // Fallback: last 150 characters (often where the price is)
+      description += ' ' + page3.slice(-150).trim()
     }
 
     setInvoiceDescription(description)
