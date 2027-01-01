@@ -157,12 +157,11 @@ function ReportPageContent() {
       doc.setLineWidth(0.6)
       doc.line(14, 34, 196, 34)
 
-      // Consistent customer block on every page
+      // Left side: Date + customer details
       let y = 42
       doc.setFontSize(10)
       doc.setFont('helvetica', 'normal')
       doc.text(`Date: ${new Date(quote.created_at).toLocaleDateString()}`, 14, y)
-      doc.text(`Project: ${quote.title || customer.name}`, 120, y)
       y += 6
       doc.text(`To: ${customer.name}`, 14, y)
       y += 5
@@ -173,7 +172,14 @@ function ReportPageContent() {
       }
       if (customer.phone) { doc.text(`Tel: ${customer.phone}`, 14, y); y += 5 }
       if (customer.email) { doc.text(`Email: ${customer.email}`, 14, y); y += 5 }
-      doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 55)
+
+      // Right side: Project (customer name + address) + C.R. Reference
+      doc.text(`Project: ${customer.name}`, 120, 42)
+      if (customer.billing_address) {
+        const rightAddr = doc.splitTextToSize(customer.billing_address, 70)
+        doc.text(rightAddr, 120, 48)
+      }
+      doc.text(`C.R. Reference: ${quote.quote_number}`, 120, 62)
     }
 
     const drawFooter = () => {
@@ -184,19 +190,19 @@ function ReportPageContent() {
       doc.text(footerLines, 14, 280)
     }
 
-    // PAGE 1 - Cover
+    // PAGE 1 - Cover (picture moved down)
     drawHeader(1)
-    let y = 75
+    let y = 95
     const coverPhoto = photos.find(p => p.is_cover_photo === true) || photos[0]
     if (coverPhoto) {
-      try { doc.addImage(coverPhoto.url, 'JPEG', 14, y, 182, 110) } catch (e) {}
+      try { doc.addImage(coverPhoto.url, 'JPEG', 14, y, 182, 100) } catch (e) {}
     }
     drawFooter()
 
-    // PAGE 2 - Qualifications
+    // PAGE 2 - Qualifications (moved down)
     doc.addPage()
     drawHeader(2)
-    y = 75
+    y = 95
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
     doc.text('Trade Qualifications:', 14, y)
@@ -219,20 +225,20 @@ function ReportPageContent() {
         y += lines.length * 5 + 2
       } else y += 4
     })
-    y += 8
-    try { doc.addImage('/haag-1.png', 'PNG', 20, y, 45, 45) } catch (e) {}
-    try { doc.addImage('/haag-2.png', 'PNG', 75, y, 45, 45) } catch (e) {}
-    try { doc.addImage('/haag-3.png', 'PNG', 130, y, 45, 45) } catch (e) {}
-    y += 55
-    try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 50, 40) } catch (e) {}
+    y += 6
+    try { doc.addImage('/haag-1.png', 'PNG', 20, y, 40, 40) } catch (e) {}
+    try { doc.addImage('/haag-2.png', 'PNG', 75, y, 40, 40) } catch (e) {}
+    try { doc.addImage('/haag-3.png', 'PNG', 130, y, 40, 40) } catch (e) {}
+    y += 48
+    try { doc.addImage('/tile-roofing.png', 'PNG', 20, y, 45, 35) } catch (e) {}
     doc.setFontSize(9)
-    doc.text('Certified - Approved Installer.', 80, y + 20)
+    doc.text('Certified - Approved Installer.', 80, y + 18)
     drawFooter()
 
-    // PAGE 3
+    // PAGE 3 (moved down)
     doc.addPage()
     drawHeader(3)
-    y = 75
+    y = 95
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('Inspection Results / Repair Overview (1)', 14, y)
@@ -248,10 +254,10 @@ function ReportPageContent() {
     }
     drawFooter()
 
-    // PAGE 4
+    // PAGE 4 (moved down)
     doc.addPage()
     drawHeader(4)
-    y = 75
+    y = 95
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('OPTIONS:', 14, y)
@@ -270,7 +276,7 @@ function ReportPageContent() {
     // PAGE 5
     doc.addPage()
     drawHeader(5)
-    y = 75
+    y = 95
     doc.setFontSize(16)
     doc.setFont('helvetica', 'bold')
     doc.text('CertiRoofs Inc. – Terms & Conditions', 14, y)
@@ -278,7 +284,7 @@ function ReportPageContent() {
     doc.setFontSize(11)
     doc.setFont('helvetica', 'italic')
     doc.text('(Concrete Roof Tile Repair & Maintenance)', 14, y)
-    y += 14
+    y += 12
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('1. Quotation Validity', 14, y)
@@ -287,7 +293,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const validity = 'This quotation is valid for 30 days from the date shown. Pricing, material availability, and scheduling are subject to change after this period unless renewed in writing by CertiRoofs Inc.'
     doc.text(doc.splitTextToSize(validity, 180), 14, y)
-    y += 20
+    y += 18
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('2. Scope of Work', 14, y)
@@ -296,13 +302,13 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const scope = 'Work will be completed strictly as described in the quotation and in the Concrete Roof Tile Repairs & Replacement Scope outlined below. Any additional repairs, materials, or services requested or required due to unforeseen conditions will be billed as extra work at agreed rates and must be approved by the client prior to commencement.'
     doc.text(doc.splitTextToSize(scope, 180), 14, y)
-    y += 28
+    y += 24
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('Concrete Roof Tile Repairs & Replacement', 14, y)
     y += 6
     doc.text('– Scope of Work', 14, y)
-    y += 12
+    y += 10
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('3. Field Tile Repairs (Cracked Tiles)', 14, y)
@@ -311,7 +317,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const fieldRepairs = 'Cracked field concrete roof tiles will be cleaned and repaired using polyurethane sealant applied along or inside the crack. The sealant will be tooled smooth on the tile face for a clean finish. This repair is cosmetic and intended to restore water-shedding capability; it is not a structural replacement.'
     doc.text(doc.splitTextToSize(fieldRepairs, 180), 14, y)
-    y += 28
+    y += 22
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('4. Field Tile Replacement (Broken Tiles)', 14, y)
@@ -325,7 +331,7 @@ function ReportPageContent() {
     // PAGE 6
     doc.addPage()
     drawHeader(6)
-    y = 75
+    y = 95
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('5. Hip Cut Tile Repairs & Replacement', 14, y)
@@ -340,7 +346,7 @@ function ReportPageContent() {
     y += 8
     const hipText = 'If the tile is broken into multiple pieces or the piece is missing, the tile will be replaced with a new hip-cut tile.'
     doc.text(doc.splitTextToSize(hipText, 180), 14, y)
-    y += 16
+    y += 14
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('6. Valley Cut Tile Repairs & Replacement', 14, y)
@@ -355,7 +361,7 @@ function ReportPageContent() {
     y += 8
     const valleyText = 'If the tile is broken into multiple pieces or the piece is missing, the tile will be replaced with a new valley-cut tile.'
     doc.text(doc.splitTextToSize(valleyText, 180), 14, y)
-    y += 16
+    y += 14
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('7. Hip & Ridge Cap Tile Repairs', 14, y)
@@ -364,7 +370,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const hipRidge = 'Cracked hip or ridge cap tiles will be cleaned and repaired using polyurethane sealant applied along or inside the crack and tooled smooth on the face. This repair is cosmetic and intended to restore water-shedding function.'
     doc.text(doc.splitTextToSize(hipRidge, 180), 14, y)
-    y += 20
+    y += 16
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('8. Mortar Bed Repairs (Localized)', 14, y)
@@ -378,7 +384,7 @@ function ReportPageContent() {
     // PAGE 7
     doc.addPage()
     drawHeader(7)
-    y = 75
+    y = 95
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('12. Hidden or Concealed Damage', 14, y)
@@ -387,7 +393,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const hiddenIntro = 'Concrete tile roofing systems often conceal underlying components that cannot be evaluated without removing tiles. Hidden damage may include:'
     doc.text(doc.splitTextToSize(hiddenIntro, 180), 14, y)
-    y += 16
+    y += 14
     doc.text('• Compromised or deteriorated underlayment', 20, y)
     y += 5
     doc.text('• Damaged, rotted, or displaced wood battens', 20, y)
@@ -395,9 +401,9 @@ function ReportPageContent() {
     doc.text('• Slipped, fractured, or improperly installed tiles', 20, y)
     y += 5
     doc.text('• Moisture intrusion, mold, or structural deficiencies', 20, y)
-    y += 10
+    y += 8
     doc.text('These conditions are outside the scope of the initial quotation.', 14, y)
-    y += 14
+    y += 12
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('13. Notification of Additional Findings', 14, y)
@@ -406,7 +412,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const notify = 'If hidden or concealed damage is identified during repairs, CertiRoofs Inc. will promptly notify the property owner and provide a revised scope of work and pricing before proceeding.'
     doc.text(doc.splitTextToSize(notify, 180), 14, y)
-    y += 18
+    y += 16
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('14. Exclusions From Original Quotation', 14, y)
@@ -415,7 +421,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const exclusions = 'Repairs, materials, or labour required to address hidden or previously concealed damage are not included in the original quotation and will be billed as additional work once approved.'
     doc.text(doc.splitTextToSize(exclusions, 180), 14, y)
-    y += 18
+    y += 16
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('15. Authorization to Proceed', 14, y)
@@ -429,7 +435,7 @@ function ReportPageContent() {
     // PAGE 8
     doc.addPage()
     drawHeader(8)
-    y = 75
+    y = 95
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('9. Optional Full Mortar Bed Restoration (Flexim Skim Coat)', 14, y)
@@ -447,7 +453,7 @@ function ReportPageContent() {
     doc.text('• Tool finishing for a uniform appearance', 20, y)
     y += 8
     doc.text('This is a cosmetic restoration and does not replace underlying structural components.', 14, y)
-    y += 14
+    y += 12
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('10. Tile Availability & Substitutions', 14, y)
@@ -456,7 +462,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const tileAvail = 'If original tile profiles are discontinued or unavailable, CertiRoofs Inc. will source the closest possible match. Replacement tiles may vary in colour, texture, or profile.'
     doc.text(doc.splitTextToSize(tileAvail, 180), 14, y)
-    y += 18
+    y += 16
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('Hidden Damage & Limited Visibility', 14, y)
@@ -469,7 +475,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const limited = 'CertiRoofs Inc. conducts initial assessments using aerial drone technology. While this method provides a high-resolution overview of the roof system, certain areas may not be fully visible or accessible, including:'
     doc.text(doc.splitTextToSize(limited, 180), 14, y)
-    y += 18
+    y += 16
     doc.text('• Overhangs and sections beneath primary roof planes', 20, y)
     y += 5
     doc.text('• Areas obstructed by overlapping or interlocking tiles', 20, y)
@@ -482,7 +488,7 @@ function ReportPageContent() {
     // PAGE 9
     doc.addPage()
     drawHeader(9)
-    y = 75
+    y = 95
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('General Terms', 14, y)
@@ -495,7 +501,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const breakage = 'Concrete roof tiles become brittle with age. While CertiRoofs Inc. takes every precaution to minimize breakage, incidental tile breakage is unavoidable during roof access and repair. Replacement tiles will be matched as closely as possible; exact matches cannot be guaranteed.'
     doc.text(doc.splitTextToSize(breakage, 180), 14, y)
-    y += 22
+    y += 20
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('17. Roof Access Requirements', 14, y)
@@ -504,7 +510,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const access = 'The client must ensure safe and unobstructed access to the work area, including removal of vehicles, furniture, fragile items, and securing pets. CertiRoofs Inc. is not responsible for delays caused by restricted access.'
     doc.text(doc.splitTextToSize(access, 180), 14, y)
-    y += 20
+    y += 18
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('18. Weather Conditions', 14, y)
@@ -513,7 +519,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const weather = 'Roofing work is weather-dependent. CertiRoofs Inc. may postpone or reschedule work due to rain, snow, high winds, or unsafe conditions. Such delays do not constitute breach of contract.'
     doc.text(doc.splitTextToSize(weather, 180), 14, y)
-    y += 20
+    y += 18
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('19. Warranty', 14, y)
@@ -535,7 +541,7 @@ function ReportPageContent() {
     // PAGE 10
     doc.addPage()
     drawHeader(10)
-    y = 75
+    y = 95
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('20. Liability & Property Protection', 14, y)
@@ -544,13 +550,13 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const liability = 'CertiRoofs Inc. will take reasonable measures to protect landscaping, gutters, and surrounding property. Minor scuffs, debris, or incidental marks may occur due to the nature of roof work. CertiRoofs Inc. is not responsible for:'
     doc.text(doc.splitTextToSize(liability, 180), 14, y)
-    y += 18
+    y += 16
     doc.text('• Pre-existing damage', 20, y)
     y += 5
     doc.text('• Fragile landscaping or items left in work areas', 20, y)
     y += 5
     doc.text('• Interior leaks caused by pre-existing roof conditions', 20, y)
-    y += 14
+    y += 12
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('21. Safety Compliance', 14, y)
@@ -559,7 +565,7 @@ function ReportPageContent() {
     doc.setFont('helvetica', 'normal')
     const safety = 'All work will be performed in accordance with Alberta safety regulations and CertiRoofs Inc. safety policies. Clients and occupants must avoid the work area while work is in progress.'
     doc.text(doc.splitTextToSize(safety, 180), 14, y)
-    y += 18
+    y += 16
     doc.setFontSize(13)
     doc.setFont('helvetica', 'bold')
     doc.text('22. Acceptance of Terms', 14, y)
@@ -573,13 +579,13 @@ function ReportPageContent() {
     // PAGE 11 - Main Aerial
     doc.addPage()
     drawHeader(11)
-    y = 90
+    y = 100
     const mainAerial = photos.find(p => p.is_main_aerial === true)
 
     if (mainAerial) {
       try {
-        doc.addImage(mainAerial.url, 'JPEG', 14, y, 182, 100)
-        doc.link(14, y, 182, 100, { url: mainAerial.url })
+        doc.addImage(mainAerial.url, 'JPEG', 14, y, 182, 95)
+        doc.link(14, y, 182, 95, { url: mainAerial.url })
       } catch (e) {}
     } else {
       doc.setFontSize(10)
@@ -597,14 +603,14 @@ function ReportPageContent() {
     // PAGE 12 + Photo Pages
     doc.addPage()
     drawHeader(12)
-    let startY = 75
+    let startY = 95
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
     doc.text('Aerial Photos', 105, startY, { align: 'center' })
-    startY += 12
+    startY += 10
 
     const maxWidth = 75
-    const maxHeight = 55
+    const maxHeight = 50
     const directions = [
       { caption: 'N', label: 'North' },
       { caption: 'S', label: 'South' },
@@ -684,8 +690,8 @@ function ReportPageContent() {
       const positions = [
         { x: 55, y: startY },
         { x: 155, y: startY },
-        { x: 55, y: startY + 72 },
-        { x: 155, y: startY + 72 },
+        { x: 55, y: startY + 68 },
+        { x: 155, y: startY + 68 },
       ]
 
       for (let i = 0; i < directions.length; i++) {
@@ -715,7 +721,7 @@ function ReportPageContent() {
 
       drawFooter()
 
-      // PHOTO PAGES
+      // PHOTO PAGES (moved down)
       const photoCategories = Object.keys(grouped).filter(cat => {
         const sample = grouped[cat]?.[0]
         return !sample?.is_cover_photo &&
@@ -734,10 +740,10 @@ function ReportPageContent() {
 
           const batch = categoryPhotos.slice(i, i + 4)
           const positions = [
-            { x: 14, y: 75 },
-            { x: 110, y: 75 },
-            { x: 14, y: 160 },
-            { x: 110, y: 160 },
+            { x: 14, y: 95 },
+            { x: 110, y: 95 },
+            { x: 14, y: 170 },
+            { x: 110, y: 170 },
           ]
 
           for (let idx = 0; idx < batch.length; idx++) {
@@ -745,13 +751,13 @@ function ReportPageContent() {
             const pos = positions[idx]
             if (!pos) continue
 
-            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 55)
+            await addOrientedPhoto(photo.url, pos.x, pos.y, 85, 50)
 
             doc.setFontSize(9)
             doc.setFont('helvetica', 'normal')
             const caption = photo.caption || category
             const captionLines = doc.splitTextToSize(caption, 85)
-            doc.text(captionLines, pos.x + 42.5, pos.y + 60, { align: 'center' })
+            doc.text(captionLines, pos.x + 42.5, pos.y + 55, { align: 'center' })
           }
 
           drawFooter()
