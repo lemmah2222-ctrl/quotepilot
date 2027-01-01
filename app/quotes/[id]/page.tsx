@@ -225,13 +225,57 @@ function QuoteDetailPageContent() {
     }
   }
 
+  async function sendInvoice() {
+    if (!quote || !invoiceType || !quote.customers?.email) {
+      alert('Customer email is missing')
+      return
+    }
+
+    // Save first
+    const { error: saveError } = await supabase.from('invoices').insert({
+      quote_id: id,
+      type: invoiceType,
+      description: invoiceDescription,
+      amount: amountNum,
+      gst_amount: gst,
+      total: total,
+    })
+
+    if (saveError) {
+      alert('Error saving invoice: ' + saveError.message)
+      return
+    }
+
+    // Call API to send email
+    const res = await fetch('/api/send-invoice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        quoteId: id,
+        type: invoiceType,
+        description: invoiceDescription,
+        amount: amountNum,
+        customerEmail: quote.customers.email,
+        customerName: quote.customers.name,
+        quoteNumber: quote.quote_number,
+      }),
+    })
+
+    if (res.ok) {
+      alert('Invoice sent!')
+      setShowInvoiceModal(false)
+    } else {
+      const err = await res.json()
+      alert('Failed to send invoice: ' + (err.error || 'Unknown error'))
+    }
+  }
+
   function generateInvoicePDF() {
     if (!quote || !invoiceType) return
 
     const doc = new jsPDF()
     const customer = quote.customers
 
-    // Header (logo only)
     try { doc.addImage('/logo.png', 'PNG', 14, 10, 30, 10) } catch (e) {}
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
@@ -250,7 +294,6 @@ function QuoteDetailPageContent() {
     doc.setLineWidth(0.5)
     doc.line(14, 46, 196, 46)
 
-    // To / Project with address
     let y = 56
     doc.setFont('helvetica', 'bold')
     doc.text('To:', 14, y)
@@ -265,7 +308,6 @@ function QuoteDetailPageContent() {
     if (customer?.phone) { doc.text(customer.phone, 28, y); y += 5 }
     if (customer?.email) doc.text(customer.email, 28, y)
 
-    // Project side
     doc.setFont('helvetica', 'bold')
     doc.text('Project:', 110, 56)
     doc.setFont('helvetica', 'normal')
@@ -393,7 +435,7 @@ function QuoteDetailPageContent() {
               <div className="flex justify-between font-bold"><span>Total:</span> <span>${total.toFixed(2)}</span></div>
             </div>
 
-            <div className="flex gap-3 justify-end">
+            <div className="flex gap-3 justify-end flex-wrap">
               <button
                 onClick={() => setShowInvoiceModal(false)}
                 className="px-4 py-2 border rounded text-sm"
@@ -405,6 +447,12 @@ function QuoteDetailPageContent() {
                 className="bg-gray-700 text-white px-4 py-2 rounded text-sm hover:bg-gray-800"
               >
                 Download PDF
+              </button>
+              <button
+                onClick={sendInvoice}
+                className="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700"
+              >
+                Send Invoice
               </button>
               <button
                 onClick={saveInvoice}
