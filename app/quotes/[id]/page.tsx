@@ -86,6 +86,12 @@ function QuoteDetailPageContent() {
   const [newCategory, setNewCategory] = useState('')
   const [loading, setLoading] = useState(true)
 
+  // Invoice modal state
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false)
+  const [invoiceType, setInvoiceType] = useState<'drone' | 'repair' | null>(null)
+  const [invoiceDescription, setInvoiceDescription] = useState('')
+  const [invoiceAmount, setInvoiceAmount] = useState('')
+
   useEffect(() => {
     if (!id) return
     loadQuote()
@@ -154,6 +160,40 @@ function QuoteDetailPageContent() {
     updatePhotoMeta(photo, { caption })
   }
 
+  function openInvoiceModal(type: 'drone' | 'repair') {
+    setInvoiceType(type)
+    if (type === 'drone') {
+      setInvoiceDescription('Complete Drone Roof Inspection, Report and Repairs Quotation')
+      setInvoiceAmount('125.00')
+    } else {
+      setInvoiceDescription(quote?.page3_content || 'Concrete roof tile repairs according to quotation')
+      setInvoiceAmount(quote?.total?.toString() || '0.00')
+    }
+    setShowInvoiceModal(true)
+  }
+
+  const amountNum = parseFloat(invoiceAmount) || 0
+  const gst = amountNum * 0.05
+  const total = amountNum + gst
+
+  async function saveInvoice() {
+    if (!invoiceType || !quote) return
+    const { error } = await supabase.from('invoices').insert({
+      quote_id: id,
+      type: invoiceType,
+      description: invoiceDescription,
+      amount: amountNum,
+      gst_amount: gst,
+      total: total,
+    })
+    if (error) {
+      alert('Error saving invoice: ' + error.message)
+    } else {
+      alert('Invoice saved!')
+      setShowInvoiceModal(false)
+    }
+  }
+
   if (loading) return <div className="p-8">Loading...</div>
   if (!quote) return <div className="p-8">Quote not found</div>
 
@@ -185,18 +225,67 @@ function QuoteDetailPageContent() {
       {/* Invoice Buttons */}
       <div className="mt-6 flex gap-3">
         <button
-          onClick={() => alert('Drone Invoice – coming next')}
+          onClick={() => openInvoiceModal('drone')}
           className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm"
         >
           Generate Drone Invoice
         </button>
         <button
-          onClick={() => alert('Repair Invoice – coming next')}
+          onClick={() => openInvoiceModal('repair')}
           className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 text-sm"
         >
           Generate Repair Invoice
         </button>
       </div>
+
+      {/* Invoice Modal */}
+      {showInvoiceModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg p-6 max-w-lg w-full">
+            <h2 className="text-xl font-bold mb-4">
+              {invoiceType === 'drone' ? 'Drone Inspection Invoice' : 'Repair Invoice'}
+            </h2>
+
+            <label className="block text-sm font-medium mb-1">Description</label>
+            <textarea
+              value={invoiceDescription}
+              onChange={(e) => setInvoiceDescription(e.target.value)}
+              rows={4}
+              className="w-full border rounded p-2 text-sm mb-4"
+            />
+
+            <label className="block text-sm font-medium mb-1">Amount (before GST)</label>
+            <input
+              type="number"
+              step="0.01"
+              value={invoiceAmount}
+              onChange={(e) => setInvoiceAmount(e.target.value)}
+              className="w-full border rounded p-2 text-sm mb-4"
+            />
+
+            <div className="text-sm space-y-1 mb-4 bg-gray-50 p-3 rounded">
+              <div className="flex justify-between"><span>Subtotal:</span> <span>${amountNum.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>GST (5%):</span> <span>${gst.toFixed(2)}</span></div>
+              <div className="flex justify-between font-bold"><span>Total:</span> <span>${total.toFixed(2)}</span></div>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowInvoiceModal(false)}
+                className="px-4 py-2 border rounded text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={saveInvoice}
+                className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700"
+              >
+                Save Invoice
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Page 3 & 4 content */}
       <div className="mt-8 grid md:grid-cols-2 gap-6">
@@ -283,7 +372,6 @@ function QuoteDetailPageContent() {
                       ))}
                     </select>
 
-                    {/* Caption dropdown + free text */}
                     <select
                       value={COMMON_CAPTIONS.includes(photo.caption || '') ? photo.caption || '' : ''}
                       onChange={(e) => updateCaption(photo, e.target.value)}
