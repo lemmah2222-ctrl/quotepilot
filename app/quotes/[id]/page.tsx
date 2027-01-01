@@ -182,6 +182,22 @@ function QuoteDetailPageContent() {
         </Link>
       </div>
 
+      {/* Invoice Buttons */}
+      <div className="mt-6 flex gap-3">
+        <button
+          onClick={() => alert('Drone Invoice – coming next')}
+          className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm"
+        >
+          Generate Drone Invoice
+        </button>
+        <button
+          onClick={() => alert('Repair Invoice – coming next')}
+          className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 text-sm"
+        >
+          Generate Repair Invoice
+        </button>
+      </div>
+
       {/* Page 3 & 4 content */}
       <div className="mt-8 grid md:grid-cols-2 gap-6">
         <div>
