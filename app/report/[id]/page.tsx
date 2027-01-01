@@ -87,16 +87,16 @@ function ReportPageContent() {
         )
 
         const photoList = photoRecords.map(record => {
-          const flags = categoryFlags.get(record.category) || {}
-          return {
-            name: record.file_name,
-            url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${record.file_name}`).data.publicUrl,
-            caption: record.caption,
-            category: record.category,
-            is_cover_photo: flags.is_cover_photo || false,
-            is_main_aerial: flags.is_main_aerial || false,
-            is_nsew_aerial: flags.is_nsew_aerial || false,
-          }
+const flags = categoryFlags.get(record.category)
+return {
+  name: record.file_name,
+  url: supabase.storage.from('job-photos').getPublicUrl(`${id}/${record.file_name}`).data.publicUrl,
+  caption: record.caption,
+  category: record.category,
+  is_cover_photo: flags?.is_cover_photo || false,
+  is_main_aerial: flags?.is_main_aerial || false,
+  is_nsew_aerial: flags?.is_nsew_aerial || false,
+}
         })
 
         setPhotos(photoList)
