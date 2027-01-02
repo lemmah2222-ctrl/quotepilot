@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
   // Send email
   const { error } = await resend.emails.send({
-    from: 'CertiRoofs <invoices@certiroofs.com>', // change to your verified domain
+    from: 'CertiRoofs <invoices@certiroofs.ca>', // change to your verified domain
     to: customerEmail,
     subject: `Invoice ${quoteNumber} from CertiRoofs Inc.`,
     html: `<p>Hi ${customerName},</p><p>Please find your invoice attached.</p>`,
