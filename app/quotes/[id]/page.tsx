@@ -87,7 +87,6 @@ function QuoteDetailPageContent() {
   const [newCategory, setNewCategory] = useState('')
   const [loading, setLoading] = useState(true)
 
-  // Invoice modal state
   const [showInvoiceModal, setShowInvoiceModal] = useState(false)
   const [invoiceType, setInvoiceType] = useState<'drone' | 'repair' | null>(null)
   const [invoiceDescription, setInvoiceDescription] = useState('')
@@ -231,7 +230,6 @@ function QuoteDetailPageContent() {
       return
     }
 
-    // Save first
     const { error: saveError } = await supabase.from('invoices').insert({
       quote_id: id,
       type: invoiceType,
@@ -246,7 +244,6 @@ function QuoteDetailPageContent() {
       return
     }
 
-    // Call API to send email
     const res = await fetch('/api/send-invoice', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -258,6 +255,8 @@ function QuoteDetailPageContent() {
         customerEmail: quote.customers.email,
         customerName: quote.customers.name,
         quoteNumber: quote.quote_number,
+        billingAddress: quote.customers.billing_address,
+        phone: quote.customers.phone,
       }),
     })
 
@@ -388,7 +387,6 @@ function QuoteDetailPageContent() {
         </Link>
       </div>
 
-      {/* Invoice Buttons */}
       <div className="mt-6 flex gap-3">
         <button
           onClick={() => openInvoiceModal('drone')}
@@ -404,7 +402,6 @@ function QuoteDetailPageContent() {
         </button>
       </div>
 
-      {/* Invoice Modal */}
       {showInvoiceModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg p-6 max-w-lg w-full">
@@ -465,7 +462,6 @@ function QuoteDetailPageContent() {
         </div>
       )}
 
-      {/* Page 3 & 4 content */}
       <div className="mt-8 grid md:grid-cols-2 gap-6">
         <div>
           <label className="block font-medium mb-1">Page 3 – Inspection Results</label>
@@ -495,7 +491,6 @@ function QuoteDetailPageContent() {
         </div>
       </div>
 
-      {/* Photos */}
       <div className="mt-10">
         <h2 className="text-xl font-bold mb-4">Job Photos</h2>
 
